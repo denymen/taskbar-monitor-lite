@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-16
 
 - About can download and install a newer release; "Install updates automatically" (off by default) does it daily without
   asking. Installed copies only; 0.2.1 and earlier have to be updated by hand once.
