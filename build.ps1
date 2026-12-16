@@ -1,9 +1,11 @@
 # Builds with the Roslyn compiler that ships inside PowerShell 7: no .NET SDK needed, only the .NET Desktop Runtime.
+# -OutDir builds somewhere else, so a running copy does not lock the output.
+param([string]$OutDir = (Join-Path $PSScriptRoot 'bin'))
 $ErrorActionPreference = 'Stop'
 $root = 'C:\Program Files\dotnet\shared'
 $version = (Get-ChildItem "$root\Microsoft.WindowsDesktop.App" -Directory | Where-Object Name -like '10.*' |
     Sort-Object { [version]$_.Name } | Select-Object -Last 1).Name
-$out = Join-Path $PSScriptRoot 'bin'
+$out = $OutDir
 New-Item -ItemType Directory -Force $out | Out-Null
 
 Add-Type -Path "$PSHOME\Microsoft.CodeAnalysis.dll", "$PSHOME\Microsoft.CodeAnalysis.CSharp.dll"

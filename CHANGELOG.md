@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+
+- Stacked, single and mirrored layouts, per-core CPU history, inverted order.
+- Title and value position, shadows, separate disk/network values.
+- Fonts, custom colours, current-value bar, "Classic" and "Modern" presets.
+- Live preview and About tab; Resource Monitor in the menu.
+- English user interface.
+- Documentation, agent instructions and skills; `build.ps1 -OutDir`, `tools\ui-test.ps1`.
+
+## Initial version
+
+- Taskbar graphs for CPU, memory, disk, network, GPU and GPU memory; settings window; import from the original
+  program.

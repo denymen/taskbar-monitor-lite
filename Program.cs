@@ -23,11 +23,11 @@ sealed class App : ApplicationContext
     public App()
     {
         _ = _ui.Handle;
-        _menu.Items.Add("Beállítások…", null, (_, _) => OpenSettings(""));
-        _menu.Items.Add("Feladatkezelő", null, (_, _) => OpenTaskManager());
-        _menu.Items.Add("Erőforrás-figyelő", null, (_, _) => Process.Start(new ProcessStartInfo("resmon.exe") { UseShellExecute = true }));
-        _menu.Items.Add("Névjegy…", null, (_, _) => OpenSettings("--about"));
-        _menu.Items.Add("Kilépés", null, (_, _) => ExitThread());
+        _menu.Items.Add("Settings…", null, (_, _) => OpenSettings(""));
+        _menu.Items.Add("Task Manager", null, (_, _) => OpenTaskManager());
+        _menu.Items.Add("Resource Monitor", null, (_, _) => Process.Start(new ProcessStartInfo("resmon.exe") { UseShellExecute = true }));
+        _menu.Items.Add("About…", null, (_, _) => OpenSettings("--about"));
+        _menu.Items.Add("Exit", null, (_, _) => ExitThread());
         _icon = new NotifyIcon { Icon = SystemIcons.Application, Text = "Taskbar Monitor Lite", ContextMenuStrip = _menu, Visible = true };
         _icon.DoubleClick += (_, _) => OpenSettings("");
 

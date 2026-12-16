@@ -39,7 +39,7 @@ sealed class SettingsWindow : Window
 
     SettingsWindow()
     {
-        Title = "Taskbar Monitor Lite – beállítások";
+        Title = "Taskbar Monitor Lite – Settings";
         Width = 720;
         Height = 820;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -112,38 +112,38 @@ sealed class SettingsWindow : Window
     {
         int tab = Math.Max(0, _tabs.SelectedIndex);
         _tabs.Items.Clear();
-        _tabs.Items.Add(Tab("Általános", General()));
-        _tabs.Items.Add(Tab("Mérők", Counters()));
-        _tabs.Items.Add(Tab("Megjelenés", Appearance()));
-        _tabs.Items.Add(Tab("Monitorok", Monitors()));
-        _tabs.Items.Add(Tab("Névjegy", About()));
+        _tabs.Items.Add(Tab("General", General()));
+        _tabs.Items.Add(Tab("Graphs", Counters()));
+        _tabs.Items.Add(Tab("Appearance", Appearance()));
+        _tabs.Items.Add(Tab("Monitors", Monitors()));
+        _tabs.Items.Add(Tab("About", About()));
         _tabs.SelectedIndex = tab;
     }
 
     UIElement General()
     {
         var p = new StackPanel();
-        p.Children.Add(Number("Frissítés (másodperc)", 1, 10, _s.PollSeconds, v => _s.PollSeconds = v));
-        p.Children.Add(Number("Előzmény hossza (minta)", 10, 300, _s.HistorySize, v => _s.HistorySize = v));
-        p.Children.Add(Check("Tálcába ágyazva (kikapcsolva: lebegő ablak a tálca fölött)", _s.Embedded, v => _s.Embedded = v));
-        p.Children.Add(Check("Kattintás átengedése (nincs rámutatás és jobb gombos menü)", _s.ClickThrough, v => _s.ClickThrough = v));
+        p.Children.Add(Number("Update interval (seconds)", 1, 10, _s.PollSeconds, v => _s.PollSeconds = v));
+        p.Children.Add(Number("History length (samples)", 10, 300, _s.HistorySize, v => _s.HistorySize = v));
+        p.Children.Add(Check("Embed in the taskbar (off: floating window above it)", _s.Embedded, v => _s.Embedded = v));
+        p.Children.Add(Check("Click-through (no hover or right-click menu)", _s.ClickThrough, v => _s.ClickThrough = v));
 
         using var run = Registry.CurrentUser.OpenSubKey(RunKey);
-        p.Children.Add(Check("Indítás a Windows-zal", run?.GetValue(RunName) != null, on =>
+        p.Children.Add(Check("Start with Windows", run?.GetValue(RunName) != null, on =>
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
             if (on) key.SetValue(RunName, "conhost.exe " + Program.HeadlessArguments(""));
             else key.DeleteValue(RunName, false);
         }));
 
-        p.Children.Add(Button("A megnyitás óta végzett módosítások visszavonása", () =>
+        p.Children.Add(Button("Undo changes made since this window opened", () =>
         {
             _opened.Save();
             _s = Settings.Load();
             Changed();
             Build();
         }));
-        p.Children.Add(Button("Alapértékek visszaállítása", () =>
+        p.Children.Add(Button("Reset to defaults", () =>
         {
             _s = Settings.Default();
             Changed();
@@ -160,7 +160,7 @@ sealed class SettingsWindow : Window
 
         var left = new StackPanel();
         var list = new ListBox();
-        foreach (var c in _s.Counters) list.Items.Add(c.Enabled ? c.Id : c.Id + "  (ki)");
+        foreach (var c in _s.Counters) list.Items.Add(c.Enabled ? c.Id : c.Id + "  (off)");
         var detail = new StackPanel { Margin = new Thickness(16, 0, 0, 0) };
         list.SelectionChanged += (_, _) =>
         {
@@ -180,8 +180,8 @@ sealed class SettingsWindow : Window
         }
 
         left.Children.Add(list);
-        left.Children.Add(Button("Előrébb", () => Move(-1)));
-        left.Children.Add(Button("Hátrébb", () => Move(1)));
+        left.Children.Add(Button("Move up", () => Move(-1)));
+        left.Children.Add(Button("Move down", () => Move(1)));
         Grid.SetColumn(detail, 1);
         grid.Children.Add(left);
         grid.Children.Add(detail);
@@ -192,38 +192,38 @@ sealed class SettingsWindow : Window
     void Detail(StackPanel p, CounterSettings c)
     {
         p.Children.Clear();
-        p.Children.Add(Check("Bekapcsolva", c.Enabled, v => { c.Enabled = v; }));
-        p.Children.Add(Choice("Grafikon", ["Terület", "Vonal", "Oszlopok", "Csík"], (int)c.Style, v => c.Style = (GraphStyle)v));
+        p.Children.Add(Check("Enabled", c.Enabled, v => { c.Enabled = v; }));
+        p.Children.Add(Choice("Graph style", ["Area", "Line", "Bars", "Gauge"], (int)c.Style, v => c.Style = (GraphStyle)v));
         if (c.TwoSeries)
-            p.Children.Add(Choice("Elrendezés", ["Összesített", "Halmozott", "Tükrözött"], (int)c.Layout!, v => c.Layout = (GraphLayout)v));
+            p.Children.Add(Choice("Layout", ["Single", "Stacked", "Mirrored"], (int)c.Layout!, v => c.Layout = (GraphLayout)v));
         if (c.Id == "CPU")
-            p.Children.Add(Choice("Elrendezés", ["Összesített", "Halmozott (magonként)"], Math.Min(1, (int)c.Layout!), v => c.Layout = (GraphLayout)v));
-        p.Children.Add(Check("Fordított sorrend", c.Invert, v => c.Invert = v));
+            p.Children.Add(Choice("Layout", ["Single", "Stacked (per core)"], Math.Min(1, (int)c.Layout!), v => c.Layout = (GraphLayout)v));
+        p.Children.Add(Check("Invert order", c.Invert, v => c.Invert = v));
 
-        string[] when = ["Mindig", "Rámutatásra", "Soha"], where = ["Fent", "Középen", "Lent"];
-        p.Children.Add(Heading("Név"));
-        p.Children.Add(Choice("Megjelenik", when, (int)c.Title, v => c.Title = (Visibility3)v));
-        p.Children.Add(Choice("Helye", where, (int)c.TitlePosition, v => c.TitlePosition = (TextPosition)v));
-        p.Children.Add(Check("Halvány árnyék rámutatás előtt", c.TitleShadow, v => c.TitleShadow = v));
-        p.Children.Add(Heading("Aktuális érték"));
-        p.Children.Add(Choice("Megjelenik", when, (int)c.Value, v => c.Value = (Visibility3)v));
-        p.Children.Add(Choice("Helye", where, (int)c.ValuePosition, v => c.ValuePosition = (TextPosition)v));
-        p.Children.Add(Check("Halvány árnyék rámutatás előtt", c.ValueShadow, v => c.ValueShadow = v));
+        string[] when = ["Always", "On hover", "Never"], where = ["Top", "Middle", "Bottom"];
+        p.Children.Add(Heading("Title"));
+        p.Children.Add(Choice("Show", when, (int)c.Title, v => c.Title = (Visibility3)v));
+        p.Children.Add(Choice("Position", where, (int)c.TitlePosition, v => c.TitlePosition = (TextPosition)v));
+        p.Children.Add(Check("Faint shadow before hover", c.TitleShadow, v => c.TitleShadow = v));
+        p.Children.Add(Heading("Current value"));
+        p.Children.Add(Choice("Show", when, (int)c.Value, v => c.Value = (Visibility3)v));
+        p.Children.Add(Choice("Position", where, (int)c.ValuePosition, v => c.ValuePosition = (TextPosition)v));
+        p.Children.Add(Check("Faint shadow before hover", c.ValueShadow, v => c.ValueShadow = v));
         if (c.TwoSeries)
-            p.Children.Add(Check("Összesített érték (kikapcsolva: mindkettő külön)", c.Summary, v => c.Summary = v));
-        p.Children.Add(Heading("Színek"));
-        p.Children.Add(ColorRow(c.TwoSeries ? (c.Id == "DISK" ? "Olvasás színe" : "Letöltés színe") : "Szín", c.Color, v => c.Color = v));
+            p.Children.Add(Check("Summed value (off: show both separately)", c.Summary, v => c.Summary = v));
+        p.Children.Add(Heading("Colors"));
+        p.Children.Add(ColorRow(c.TwoSeries ? (c.Id == "DISK" ? "Read color" : "Download color") : "Color", c.Color, v => c.Color = v));
         if (c.TwoSeries)
         {
-            p.Children.Add(ColorRow(c.Id == "DISK" ? "Írás színe" : "Feltöltés színe", c.Color2, v => c.Color2 = v));
-            p.Children.Add(Check("Közös skála (tükrözött elrendezésnél)", c.SharedScale, v => c.SharedScale = v));
+            p.Children.Add(ColorRow(c.Id == "DISK" ? "Write color" : "Upload color", c.Color2, v => c.Color2 = v));
+            p.Children.Add(Check("Shared scale (mirrored layout)", c.SharedScale, v => c.SharedScale = v));
         }
         if (c.Id == "CPU")
         {
-            p.Children.Add(ColorRow("Második szín (halmozott)", c.Color2, v => c.Color2 = v));
-            p.Children.Add(Check("Pillanatnyi oszlopok magonként (előzmény helyett)", c.PerCore, v => c.PerCore = v));
+            p.Children.Add(ColorRow("Second color (stacked)", c.Color2, v => c.Color2 = v));
+            p.Children.Add(Check("Instant per-core bars (instead of history)", c.PerCore, v => c.PerCore = v));
         }
-        p.Children.Add(Button("Név és érték beállításainak átvitele a többi mérőre", () =>
+        p.Children.Add(Button("Copy title and value settings to all graphs", () =>
         {
             foreach (var other in _s.Counters)
                 (other.Title, other.TitlePosition, other.TitleShadow, other.Value, other.ValuePosition, other.ValueShadow, other.Summary) =
@@ -235,28 +235,28 @@ sealed class SettingsWindow : Window
     UIElement Appearance()
     {
         var p = new StackPanel();
-        p.Children.Add(Choice("Téma", ["A rendszer szerint", "Sötét", "Világos"], (int)_s.Theme, v => _s.Theme = (ThemeMode)v));
-        p.Children.Add(Number("Mérő szélessége", 30, 200, _s.GraphWidth, v => _s.GraphWidth = v));
-        p.Children.Add(Number("Térköz", 0, 30, _s.Spacing, v => _s.Spacing = v));
-        p.Children.Add(Number("Sarkok lekerekítése", 0, 16, _s.CornerRadius, v => _s.CornerRadius = v));
-        p.Children.Add(Number("Háttér fedettsége (%)", 0, 100, _s.CardOpacity, v => _s.CardOpacity = v));
-        p.Children.Add(Check("Aktuális érték sávja a mérő jobb szélén", _s.CurrentBar, v => _s.CurrentBar = v));
+        p.Children.Add(Choice("Theme", ["Follow system", "Dark", "Light"], (int)_s.Theme, v => _s.Theme = (ThemeMode)v));
+        p.Children.Add(Number("Graph width", 30, 200, _s.GraphWidth, v => _s.GraphWidth = v));
+        p.Children.Add(Number("Spacing", 0, 30, _s.Spacing, v => _s.Spacing = v));
+        p.Children.Add(Number("Corner radius", 0, 16, _s.CornerRadius, v => _s.CornerRadius = v));
+        p.Children.Add(Number("Background opacity (%)", 0, 100, _s.CardOpacity, v => _s.CardOpacity = v));
+        p.Children.Add(Check("Current-value bar at the right edge of each graph", _s.CurrentBar, v => _s.CurrentBar = v));
 
-        p.Children.Add(Heading("Betűk"));
-        p.Children.Add(FontRow("Név betűtípusa", _s.TitleFont, _s.TitleFontSize, _s.TitleBold, (f, size, bold) => (_s.TitleFont, _s.TitleFontSize, _s.TitleBold) = (f, size, bold)));
-        p.Children.Add(FontRow("Érték betűtípusa", _s.ValueFont, _s.FontSize, _s.ValueBold, (f, size, bold) => (_s.ValueFont, _s.FontSize, _s.ValueBold) = (f, size, bold)));
+        p.Children.Add(Heading("Fonts"));
+        p.Children.Add(FontRow("Title font", _s.TitleFont, _s.TitleFontSize, _s.TitleBold, (f, size, bold) => (_s.TitleFont, _s.TitleFontSize, _s.TitleBold) = (f, size, bold)));
+        p.Children.Add(FontRow("Value font", _s.ValueFont, _s.FontSize, _s.ValueBold, (f, size, bold) => (_s.ValueFont, _s.FontSize, _s.ValueBold) = (f, size, bold)));
 
-        p.Children.Add(Heading("Egyedi színek (alapból a témát követik)"));
-        p.Children.Add(ThemeColor("Név", _s.TitleColor, v => _s.TitleColor = v));
-        p.Children.Add(ThemeColor("Név árnyéka", _s.TitleShadowColor, v => _s.TitleShadowColor = v));
-        p.Children.Add(ThemeColor("Érték", _s.ValueColor, v => _s.ValueColor = v));
-        p.Children.Add(ThemeColor("Érték árnyéka", _s.ValueShadowColor, v => _s.ValueShadowColor = v));
-        p.Children.Add(ThemeColor("Háttér", _s.CardColor, v => _s.CardColor = v));
-        p.Children.Add(ThemeColor("Aktuális érték sávja", _s.BarColor, v => _s.BarColor = v));
+        p.Children.Add(Heading("Custom colors (follow the theme by default)"));
+        p.Children.Add(ThemeColor("Title", _s.TitleColor, v => _s.TitleColor = v));
+        p.Children.Add(ThemeColor("Title shadow", _s.TitleShadowColor, v => _s.TitleShadowColor = v));
+        p.Children.Add(ThemeColor("Value", _s.ValueColor, v => _s.ValueColor = v));
+        p.Children.Add(ThemeColor("Value shadow", _s.ValueShadowColor, v => _s.ValueShadowColor = v));
+        p.Children.Add(ThemeColor("Background", _s.CardColor, v => _s.CardColor = v));
+        p.Children.Add(ThemeColor("Current-value bar", _s.BarColor, v => _s.BarColor = v));
 
-        p.Children.Add(Heading("Kész stílusok"));
-        p.Children.Add(Button("Klasszikus (mint a régi program)", () => { _s.ApplyClassic(); Changed(); Build(); }));
-        p.Children.Add(Button("Modern (alapértelmezett)", () =>
+        p.Children.Add(Heading("Presets"));
+        p.Children.Add(Button("Classic (like the original program)", () => { _s.ApplyClassic(); Changed(); Build(); }));
+        p.Children.Add(Button("Modern (default)", () =>
         {
             _s.ApplyModern();
             Changed();
@@ -268,20 +268,20 @@ sealed class SettingsWindow : Window
     UIElement Monitors()
     {
         var p = new StackPanel();
-        p.Children.Add(Check("Megjelenítés minden tálcán", _s.AllMonitors, v => _s.AllMonitors = v));
+        p.Children.Add(Check("Show on all taskbars", _s.AllMonitors, v => _s.AllMonitors = v));
         foreach (var screen in Forms.Screen.AllScreens)
         {
             var name = screen.DeviceName;
             if (!_s.Monitors.TryGetValue(name, out var m)) m = _s.Monitors[name] = new MonitorSettings();
             p.Children.Add(new TextBlock
             {
-                Text = $"{name.TrimStart('\\', '.')} – {screen.Bounds.Width}×{screen.Bounds.Height}{(screen.Primary ? " (elsődleges)" : "")}",
+                Text = $"{name.TrimStart('\\', '.')} – {screen.Bounds.Width}×{screen.Bounds.Height}{(screen.Primary ? " (primary)" : "")}",
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 12, 0, 4),
             });
-            p.Children.Add(Check("Megjelenítés ezen a tálcán", m.Enabled, v => m.Enabled = v));
-            p.Children.Add(Choice("Oldal", ["Bal", "Jobb"], (int)m.Side, v => m.Side = (Side)v));
-            p.Children.Add(Number("Eltolás a széltől (képpont)", 0, 2000, m.Offset, v => m.Offset = v));
+            p.Children.Add(Check("Show on this taskbar", m.Enabled, v => m.Enabled = v));
+            p.Children.Add(Choice("Side", ["Left", "Right"], (int)m.Side, v => m.Side = (Side)v));
+            p.Children.Add(Number("Offset from the edge (pixels)", 0, 2000, m.Offset, v => m.Offset = v));
         }
         return p;
     }
@@ -292,26 +292,26 @@ sealed class SettingsWindow : Window
         var p = new StackPanel();
         var version = typeof(SettingsWindow).Assembly.GetName().Version!.ToString(3);
         p.Children.Add(Heading($"Taskbar Monitor Lite {version}"));
-        p.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Az eredeti taskbar-monitor (Leandro Lugarinho) ihlette. GPL-3.0." });
-        p.Children.Add(Button("Saját GitHub-oldal", () => Open(repo)));
-        p.Children.Add(Button("Az eredeti program oldala", () => Open("https://github.com/leandrosa81/taskbar-monitor")));
+        p.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Inspired by the original taskbar-monitor by Leandro Lugarinho. GPL-3.0." });
+        p.Children.Add(Button("Project on GitHub", () => Open(repo)));
+        p.Children.Add(Button("The original program", () => Open("https://github.com/leandrosa81/taskbar-monitor")));
         var result = new TextBlock { Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
-        p.Children.Add(Button("Frissítés keresése", async () =>
+        p.Children.Add(Button("Check for updates", async () =>
         {
-            result.Text = "Keresés…";
+            result.Text = "Checking…";
             try
             {
                 using var http = new System.Net.Http.HttpClient();
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("taskbar-monitor-lite");
                 using var reply = await http.GetAsync("https://api.github.com/repos/denymen/taskbar-monitor-lite/releases/latest");
-                if (reply.StatusCode == System.Net.HttpStatusCode.NotFound) { result.Text = "Még nincs kiadott verzió."; return; }
+                if (reply.StatusCode == System.Net.HttpStatusCode.NotFound) { result.Text = "No release published yet."; return; }
                 reply.EnsureSuccessStatusCode();
                 using var json = System.Text.Json.JsonDocument.Parse(await reply.Content.ReadAsStringAsync());
-                result.Text = $"Legújabb kiadás: {json.RootElement.GetProperty("tag_name").GetString()} (telepítve: {version})";
+                result.Text = $"Latest release: {json.RootElement.GetProperty("tag_name").GetString()} (installed: {version})";
             }
             catch (Exception e) when (e is System.Net.Http.HttpRequestException or System.Threading.Tasks.TaskCanceledException or System.Text.Json.JsonException)
             {
-                result.Text = "Nem sikerült: " + e.Message;
+                result.Text = "Failed: " + e.Message;
             }
         }));
         p.Children.Add(result);
@@ -324,7 +324,7 @@ sealed class SettingsWindow : Window
 
     FrameworkElement FontRow(string label, string family, int size, bool bold, Action<string, int, bool> set)
     {
-        string Describe() => $"{family}, {size} px{(bold ? ", félkövér" : "")}";
+        string Describe() => $"{family}, {size} px{(bold ? ", bold" : "")}";
         var button = new System.Windows.Controls.Button { Content = Describe() };
         button.Click += (_, _) =>
         {
@@ -345,7 +345,7 @@ sealed class SettingsWindow : Window
     FrameworkElement ThemeColor(string label, string value, Action<string> set)
     {
         var panel = new DockPanel();
-        var clear = new System.Windows.Controls.Button { Content = "Téma szerint", Margin = new Thickness(8, 0, 0, 0) };
+        var clear = new System.Windows.Controls.Button { Content = "Use theme", Margin = new Thickness(8, 0, 0, 0) };
         DockPanel.SetDock(clear, Dock.Right);
         panel.Children.Add(clear);
         panel.Children.Add(ColorRow("", value, set));
@@ -413,7 +413,7 @@ sealed class SettingsWindow : Window
                 Children =
                 {
                     new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B)) },
-                    new TextBlock { Text = hex.Length == 0 ? "a téma szerint" : hex, Margin = new Thickness(8, 0, 0, 0) },
+                    new TextBlock { Text = hex.Length == 0 ? "theme default" : hex, Margin = new Thickness(8, 0, 0, 0) },
                 },
             };
         }
