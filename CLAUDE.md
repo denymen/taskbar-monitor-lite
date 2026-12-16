@@ -56,7 +56,8 @@ Deeper: [docs/architecture.md](docs/architecture.md), [docs/windows-integration.
 1. `.\build.ps1` finishes without errors or new warnings.
 2. For anything visible: run it and look (screenshot), with `tools\ui-test.ps1` or by hand.
 3. For anything in the sampling or drawing path: measure CPU as in `docs/performance.md`.
-4. Update the docs that describe what you changed and add a line to `CHANGELOG.md`.
+4. After every change and every fix, review the docs (`README.md`, `docs/`, this file, the skills) and correct
+   or update whatever no longer matches, then add a line to `CHANGELOG.md`.
 
 ## Skills
 

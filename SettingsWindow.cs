@@ -244,7 +244,8 @@ sealed class SettingsWindow : Window
         p.Children.Add(Number("Corner radius", 0, 16, _s.CornerRadius, v => _s.CornerRadius = v));
         p.Children.Add(Number("Background opacity (%)", 0, 100, _s.CardOpacity, v => _s.CardOpacity = v));
         p.Children.Add(Check("Current-value bar at the right edge of each graph", _s.CurrentBar, v => _s.CurrentBar = v));
-        p.Children.Add(Check("Pixel shift (moves the graphs by a pixel every few minutes, for OLED)", _s.PixelShift, v => _s.PixelShift = v));
+        p.Children.Add(Check("Pixel shift (moves graphs and titles slightly every few minutes, for OLED)", _s.PixelShift, v => _s.PixelShift = v));
+        p.Children.Add(Check("Outline around text (readable on any background)", _s.TextOutline, v => _s.TextOutline = v));
 
         p.Children.Add(Heading("Fonts"));
         p.Children.Add(FontRow("Title font", _s.TitleFont, _s.TitleFontSize, _s.TitleBold, (f, size, bold) => (_s.TitleFont, _s.TitleFontSize, _s.TitleBold) = (f, size, bold)));

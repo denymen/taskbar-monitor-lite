@@ -27,6 +27,9 @@ static class Renderer
         using var titleShadow = new SolidBrush(Pick(s.TitleShadowColor, shade));
         using var valueBrush = new SolidBrush(Pick(s.ValueColor, ink));
         using var valueShadow = new SolidBrush(Pick(s.ValueShadowColor, shade));
+        using var titleOutline = new SolidBrush(Outline(titleBrush.Color));
+        using var valueOutline = new SolidBrush(Outline(valueBrush.Color));
+        int rim = Math.Max(1, (int)scale);
         // Narrow cards: let text spill into the gap rather than cutting it off.
         using var near = new StringFormat(StringFormatFlags.NoWrap | StringFormatFlags.NoClip);
         using var far = new StringFormat(near) { Alignment = StringAlignment.Far };
@@ -76,19 +79,34 @@ static class Renderer
                     if (hot) moved.Offset(scale, scale);
                     g.DrawString(text, font, shadow, ReferenceEquals(format, middle) ? Wide(moved) : moved, format);
                 }
-                if (visible) g.DrawString(text, font, brush, ReferenceEquals(format, middle) ? Wide(box) : box, format);
+                if (!visible) return;
+                var place = ReferenceEquals(format, middle) ? Wide(box) : box;
+                // The same text in the contrasting colour, one rim away in all eight directions.
+                if (s.TextOutline)
+                    for (int dx = -rim; dx <= rim; dx += rim)
+                        for (int dy = -rim; dy <= rim; dy += rim)
+                        {
+                            if (dx == 0 && dy == 0) continue;
+                            var around = place;
+                            around.Offset(dx, dy);
+                            g.DrawString(text, font, brush == titleBrush ? titleOutline : valueOutline, around, format);
+                        }
+                g.DrawString(text, font, brush, place, format);
             }
 
             var head = At(o.TitlePosition, Line(titleFont));
+            if (s.PixelShift) head.Offset(TitleShift(Environment.TickCount64));
             string[] values = o.TwoSeries && !o.Summary ? m.Values : [m.Text];
             var position = o.ValuePosition;
-            bool titleShown = o.Title == Visibility3.Always || (o.Title == Visibility3.Hover && hot);
+            // On OLED a title may stay on only while it keeps moving.
+            var title = s.TitlesNeedShift && !s.PixelShift && o.Title == Visibility3.Always ? Visibility3.Hover : o.Title;
+            bool titleShown = title == Visibility3.Always || (title == Visibility3.Hover && hot);
             bool collides = titleShown && position == o.TitlePosition && values.Length == 1;
             // Same row as the title only if both fit; otherwise the value moves to the opposite edge.
             bool shared = collides && g.MeasureString(m.Label, titleFont).Width + g.MeasureString(m.Text, valueFont).Width <= head.Width;
             if (collides && !shared)
                 position = position == TextPosition.Bottom ? TextPosition.Top : TextPosition.Bottom;
-            Text(m.Label, titleFont, o.Title, o.TitleShadow, titleBrush, titleShadow, head, shared ? near : middle);
+            Text(m.Label, titleFont, title, o.TitleShadow, titleBrush, titleShadow, head, shared ? near : middle);
 
             if (values.Length == 1)
                 Text(values[0], valueFont, o.Value, o.ValueShadow, valueBrush, valueShadow, At(position, Line(valueFont)), shared ? far : middle);
@@ -104,6 +122,18 @@ static class Renderer
                 Text(m.Detail, titleFont, Visibility3.Always, false, valueBrush, valueShadow, At(free, Line(titleFont)), middle);
             }
         }
+    }
+
+    /// <summary>
+    /// Titles never change, so on top of the window's own pixel shift they walk a 5×3 px rectangle inside
+    /// the card, one pixel every five minutes.
+    /// </summary>
+    static PointF TitleShift(long milliseconds)
+    {
+        ReadOnlySpan<(int X, int Y)> orbit =
+            [(-2, -1), (-1, -1), (0, -1), (1, -1), (2, -1), (2, 0), (2, 1), (1, 1), (0, 1), (-1, 1), (-2, 1), (-2, 0)];
+        var (x, y) = orbit[(int)(milliseconds / 300_000 % orbit.Length)];
+        return new PointF(x, y);
     }
 
     /// <summary>Draws the history and returns the current level (0..1) for the side bar.</summary>
@@ -234,6 +264,10 @@ static class Renderer
 
     static Color Mix(Color a, Color b, float t) => Color.FromArgb(
         (int)(a.A + (b.A - a.A) * t), (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+
+    /// <summary>Black around light text, white around dark. The inverse of a grey would be another grey.</summary>
+    static Color Outline(Color text) =>
+        Color.FromArgb(90, 0.299f * text.R + 0.587f * text.G + 0.114f * text.B > 128 ? Color.Black : Color.White);
 
     static Color Pick(string hex, Color fallback) => hex.Length == 0 ? fallback : Parse(hex);
 

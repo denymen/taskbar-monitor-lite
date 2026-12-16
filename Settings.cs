@@ -62,7 +62,9 @@ sealed class Settings
     public string CardColor { get; set; } = "";
     public string BarColor { get; set; } = "";
     public bool CurrentBar { get; set; }
-    public bool PixelShift { get; set; }          // OLED: nudge the graphs by a pixel every few minutes
+    public bool TextOutline { get; set; } = true; // thin contrasting rim, so text reads on any graph
+    public bool PixelShift { get; set; }          // OLED: nudge the graphs and titles every few minutes
+    public bool TitlesNeedShift { get; set; }     // Modern OLED: without PixelShift, titles show on hover only
     public bool AllMonitors { get; set; }          // show everywhere, ignoring the per-monitor switch
     public int CornerRadius { get; set; } = 6;
     public int CardOpacity { get; set; } = 35; // percent
@@ -218,10 +220,11 @@ sealed class Settings
             // no usable theme file: the original's built-in dark colours
         }
 
-        (Theme, PixelShift, CardColor) = (ThemeMode.Dark, false, "");
+        (Theme, PixelShift, TitlesNeedShift, CardColor) = (ThemeMode.Dark, false, false, "");
         (TitleColor, TitleShadowColor, ValueColor, ValueShadowColor, BarColor) = (title, titleShadow, value, valueShadow, bar);
         (TitleFont, TitleBold, TitleFontSize, ValueFont, ValueBold, FontSize) = ("Arial", true, 9, "Arial", true, 9);
         (CardOpacity, CornerRadius, CurrentBar, GraphWidth, Spacing) = (0, 0, true, Math.Max(HistorySize, 50), 10);
+        TextOutline = false; // the original had only its shadow
         foreach (var c in Counters)
         {
             (c.Color, c.Color2, c.Style, c.TitleShadow) = (high, low, GraphStyle.Area, true);
@@ -235,7 +238,7 @@ sealed class Settings
     {
         var d = new Settings();
         (Theme, GraphWidth, Spacing, CornerRadius, CardOpacity, CurrentBar) = (d.Theme, d.GraphWidth, d.Spacing, d.CornerRadius, d.CardOpacity, d.CurrentBar);
-        PixelShift = d.PixelShift;
+        (PixelShift, TitlesNeedShift, TextOutline) = (d.PixelShift, d.TitlesNeedShift, d.TextOutline);
         (TitleFont, TitleBold, TitleFontSize, ValueFont, ValueBold, FontSize) = (d.TitleFont, d.TitleBold, d.TitleFontSize, d.ValueFont, d.ValueBold, d.FontSize);
         (TitleColor, TitleShadowColor, ValueColor, ValueShadowColor, CardColor, BarColor) = ("", "", "", "", "", "");
         foreach (var c in Counters)
@@ -254,12 +257,12 @@ sealed class Settings
     public void ApplyModernOled()
     {
         ApplyModern();
-        (Theme, CardColor, CardOpacity, PixelShift) = (ThemeMode.Dark, "#000000", 100, true);
+        (Theme, CardColor, CardOpacity, PixelShift, TitlesNeedShift) = (ThemeMode.Dark, "#000000", 100, true, true);
         (TitleColor, ValueColor) = ("#8A8A8A", "#A0A0A0");
         foreach (var c in Counters)
         {
             c.Color = c.Id switch { "CPU" => "#4A6FB0", "MEM" => "#8A5FB0", "DISK" => "#6A64B0", "NET" => "#4A78A8", "GPU 3D" => "#B0584A", _ => "#A84E78" };
-            (c.Color2, c.Style, c.Title, c.TitleShadow) = ("#A8683C", GraphStyle.Line, Visibility3.Hover, false);
+            (c.Color2, c.Style, c.TitleShadow) = ("#A8683C", GraphStyle.Line, false); // titles: see TitlesNeedShift
         }
     }
 

@@ -15,3 +15,10 @@
 - "Modern (default)" restores everything, including pixel shift. Like the other presets, it overwrites custom colours.
 
 **Non-goals.** Darkening or hiding the taskbar itself.
+
+## Change: titles always on (approved 2026-12-16)
+
+The preset shows titles while `PixelShift` is on; with it off they are hover-only again (new setting
+`TitlesNeedShift`, set by the preset). To limit wear from the static text, `PixelShift` also moves
+each title inside its card (±2 px across, ±1 px down, one pixel every 5 minutes, from the clock at render
+time). Considered and dropped: relying on the window shift alone, as 1 px leaves most of a glyph in place.

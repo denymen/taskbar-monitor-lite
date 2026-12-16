@@ -24,7 +24,9 @@ an unreadable file is replaced in memory by the defaults.
 | `CornerRadius` | 6 | 0–16 | |
 | `CardOpacity` | 35 | 0–100 | background opacity, percent |
 | `CurrentBar` | false | | bar with the current level at the right edge |
-| `PixelShift` | false | | OLED: moves the graphs by one pixel around a small square, one step every 3 minutes |
+| `TextOutline` | true | | thin rim around visible text: black around light text, white around dark; "Classic" turns it off |
+| `PixelShift` | false | | OLED: moves the graphs by one pixel around a small square, one step every 3 minutes; titles also move within their card (±2 px across, ±1 px down), one step every 5 minutes |
+| `TitlesNeedShift` | false | | set by "Modern OLED": while `PixelShift` is off, titles set to `Always` show on hover only |
 | `TitleFont`, `TitleFontSize`, `TitleBold` | Segoe UI, 11, false | size 8–22 px | |
 | `ValueFont`, `FontSize`, `ValueBold` | Segoe UI Semibold, 11, false | size 8–22 px | |
 | `TitleColor`, `TitleShadowColor`, `ValueColor`, `ValueShadowColor`, `CardColor`, `BarColor` | empty | `#RRGGBB` or `#AARRGGBB` | empty follows the theme (`BarColor`: the graph colour) |
@@ -75,7 +77,7 @@ Graphs not listed are appended with defaults.
 ## Presets
 
 "Classic" copies the original program's look; "Modern (default)" restores the default look. "Modern OLED" is the
-modern look made gentle on OLED panels: opaque black cards, dim text, titles on hover only, muted line graphs
+modern look made gentle on OLED panels: opaque black cards, dim text, titles shown while `PixelShift` keeps them moving (on hover only without it), muted line graphs
 that use little green, and `PixelShift`. A preset overwrites custom colours; "Modern (default)" undoes the others.
 The taskbar behind the graphs is Windows' own: use the dark theme or auto-hide for that.
 

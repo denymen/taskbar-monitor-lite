@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+- Text has a thin contrasting outline, so it stays readable over graphs of any colour (can be switched off).
 - A look per monitor; monitor settings now follow the physical monitor, not the display number.
 - "Modern OLED" preset against burn-in, and a pixel shift option.
+- "Modern OLED" shows titles while pixel shift is on, and they move slightly on their own; with it off they
+  appear on hover only.
 - Stacked, single and mirrored layouts, per-core CPU history, inverted order.
 - Title and value position, shadows, separate disk/network values.
 - Fonts, custom colours, current-value bar, "Classic" and "Modern" presets.
