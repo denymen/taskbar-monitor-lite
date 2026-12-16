@@ -1,7 +1,7 @@
 # Taskbar Monitor Lite
 
 Windows 11 taskbar resource graphs (CPU, memory, disk, network, GPU, GPU memory). .NET 10, WinForms for the
-overlay and tray, WPF (code only, no XAML) for the settings window. About 1,700 lines in seven `.cs` files.
+overlay and tray, WPF (code only, no XAML) for the settings window. About 1,700 lines in eight `.cs` files.
 GPL-3.0. Everything in the repository (code, comments, UI, docs, commits) is in **English**.
 
 ## Commands
@@ -31,6 +31,7 @@ and embeds the icons and logos from `assets\`.
 | `Displays.cs` | which physical monitor a display name is (EDID) |
 | `Settings.cs` | settings model, load/save, defaults, import from the original program, presets |
 | `SettingsWindow.cs` | WPF settings UI with live preview (separate process) |
+| `Updater.cs` | finds, verifies and starts a newer release |
 
 Deeper: [docs/architecture.md](docs/architecture.md), [docs/windows-integration.md](docs/windows-integration.md),
 [docs/settings-reference.md](docs/settings-reference.md), [docs/performance.md](docs/performance.md).

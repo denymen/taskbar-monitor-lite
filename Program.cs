@@ -17,6 +17,11 @@ sealed class App : ApplicationContext
     readonly FileSystemWatcher _watcher;
     readonly System.Windows.Forms.Timer _reload = new() { Interval = 250 };
     readonly AutoResetEvent _wake = new(false);
+    static readonly TimeSpan FirstCheck = TimeSpan.FromMinutes(3);
+    readonly System.Windows.Forms.Timer _update = new() { Interval = (int)FirstCheck.TotalMilliseconds };
+    readonly EventWaitHandle _exitSignal = Updater.ExitSignal();
+    readonly RegisteredWaitHandle _exitWait;
+    DateTime _checked;
     volatile bool _exiting;
     Settings _settings = null!;
     Sampler _sampler = null!;
@@ -50,6 +55,11 @@ sealed class App : ApplicationContext
         _hook = SetWinEventHook(3, 3, 0, _onForeground, 0, 0, 0);
 
         new Thread(Loop) { IsBackground = true }.Start();
+
+        // The settings window signals this when it installs an update.
+        _exitWait = ThreadPool.RegisterWaitForSingleObject(_exitSignal, (_, _) => _ui.BeginInvoke(ExitThread), null, -1, true);
+        _update.Tick += (_, _) => CheckForUpdate();
+        _update.Start();
     }
 
     /// <summary>Follows the colour of the real taskbar, not the graphs' theme setting.</summary>
@@ -87,9 +97,31 @@ sealed class App : ApplicationContext
         }
     }
 
+    /// <summary>Ticks hourly and asks GitHub once a day; all of it off the UI thread.</summary>
+    async void CheckForUpdate()
+    {
+        _update.Interval = (int)TimeSpan.FromHours(1).TotalMilliseconds;
+        if (!_settings.AutoUpdate || !Updater.CanInstall || Updater.SettingsOpen || DateTime.UtcNow - _checked < TimeSpan.FromDays(1)) return;
+        _checked = DateTime.UtcNow;
+        try
+        {
+            if (await System.Threading.Tasks.Task.Run(Updater.InstallNewer)) ExitThread();
+        }
+        catch (Exception e) when (Updater.IsExpected(e))
+        {
+            Log(e);
+        }
+    }
+
     void Reload()
     {
         var settings = Settings.Load();
+        if (settings.AutoUpdate && _settings is { AutoUpdate: false })
+        {
+            // just switched on: look soon, not at the next hourly tick
+            _checked = default;
+            _update.Interval = (int)FirstCheck.TotalMilliseconds;
+        }
         var sampler = new Sampler(settings);
         foreach (var o in _overlays) o.Dispose();
         _overlays.Clear();
@@ -170,6 +202,9 @@ sealed class App : ApplicationContext
     {
         _exiting = true;
         _wake.Set();
+        _update.Dispose();
+        _exitWait.Unregister(null!);
+        _exitSignal.Dispose();
         _watcher.Dispose();
         if (_hook != 0) UnhookWinEvent(_hook);
         foreach (var o in _overlays) o.Dispose();

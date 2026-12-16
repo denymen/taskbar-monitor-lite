@@ -39,6 +39,7 @@ without one.
 - Area, line, bar and gauge graphs; single, stacked or mirrored; per-core CPU.
 - Settings window with live preview: labels, fonts, colours, sizes, order, per-monitor placement, presets.
 - Right-click menu on the graphs and the tray icon; left click opens Task Manager.
+- Updates itself from GitHub releases, on request or automatically.
 - Imports the basics from the original program, without modifying its files.
 
 ## Documentation

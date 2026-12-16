@@ -71,6 +71,7 @@ sealed class Settings
     public ThemeMode Theme { get; set; } = ThemeMode.Auto;
     public bool Embedded { get; set; } = true;
     public bool ClickThrough { get; set; }
+    public bool AutoUpdate { get; set; }          // install new releases without asking
     public List<CounterSettings> Counters { get; set; } = [];
     public Dictionary<string, MonitorSettings> Monitors { get; set; } = [];
 

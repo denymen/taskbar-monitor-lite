@@ -345,25 +345,51 @@ sealed class SettingsWindow : Window
         p.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Inspired by the original taskbar-monitor by Leandro Lugarinho. GPL-3.0." });
         p.Children.Add(Button("Project on GitHub", () => Open(repo)));
         p.Children.Add(Button("The original program", () => Open("https://github.com/leandrosa81/taskbar-monitor")));
+        p.Children.Add(Check("Install updates automatically", _s.AutoUpdate, v => _s.AutoUpdate = v));
+        if (!Updater.CanInstall)
+            p.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Only an installed copy updates itself; this one was built from source." });
         var result = new TextBlock { Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
+        var install = new System.Windows.Controls.Button { Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
+        Release? latest = null;
         p.Children.Add(Button("Check for updates", async () =>
         {
             result.Text = "Checking…";
+            install.Visibility = Visibility.Collapsed;
             try
             {
-                using var http = new System.Net.Http.HttpClient();
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("taskbar-monitor-lite");
-                using var reply = await http.GetAsync("https://api.github.com/repos/denymen/taskbar-monitor-lite/releases/latest");
-                if (reply.StatusCode == System.Net.HttpStatusCode.NotFound) { result.Text = "No release published yet."; return; }
-                reply.EnsureSuccessStatusCode();
-                using var json = System.Text.Json.JsonDocument.Parse(await reply.Content.ReadAsStringAsync());
-                result.Text = $"Latest release: {json.RootElement.GetProperty("tag_name").GetString()} (installed: {version})";
+                latest = await Updater.Latest();
+                if (latest is null) result.Text = "No release published yet.";
+                else if (latest.Version <= Updater.Current) result.Text = $"Version {version} is up to date.";
+                else
+                {
+                    result.Text = $"Version {latest.Version} is available (installed: {version}).";
+                    install.Content = $"Download and install {latest.Version}";
+                    if (Updater.CanInstall) install.Visibility = Visibility.Visible;
+                }
             }
-            catch (Exception e) when (e is System.Net.Http.HttpRequestException or System.Threading.Tasks.TaskCanceledException or System.Text.Json.JsonException)
+            catch (Exception e) when (Updater.IsExpected(e))
             {
                 result.Text = "Failed: " + e.Message;
             }
         }));
+        install.Click += async (_, _) =>
+        {
+            install.IsEnabled = false;
+            result.Text = "Downloading…";
+            try
+            {
+                Updater.Install(await Updater.Download(latest!));
+                using var exit = Updater.ExitSignal();
+                exit.Set(); // the monitor
+                Close();    // and this window; setup starts the monitor again
+            }
+            catch (Exception e) when (Updater.IsExpected(e))
+            {
+                result.Text = "Failed: " + e.Message;
+                install.IsEnabled = true;
+            }
+        };
+        p.Children.Add(install);
         p.Children.Add(result);
         return p;
     }

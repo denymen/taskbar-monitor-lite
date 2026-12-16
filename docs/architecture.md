@@ -31,6 +31,13 @@ temporary file. Each mode has its own single-instance mutex.
 A settings change rebuilds the `Sampler` and the overlays (debounced by 250 ms). This is simple and rare, but it
 resets the graph history.
 
+## Updates
+
+`Updater` asks the GitHub releases API, downloads the setup program, verifies its digest and starts it with
+`/VERYSILENT /UPDATE=<folder>`. The monitor exits (the settings window asks it to through the named event
+`TaskbarMonitorLite.Exit`). Setup waits for both mutexes, installs, and starts the monitor from that folder again,
+whether or not it succeeded.
+
 ## Types
 
 | Type | Role |
@@ -43,3 +50,4 @@ resets the graph history.
 | `Overlay : NativeWindow` | one window per taskbar |
 | `Settings`, `CounterSettings`, `MonitorSettings` | persisted model |
 | `SettingsWindow : Window` | UI built in code |
+| `Updater`, `Release` | check, download and start an update |

@@ -12,6 +12,7 @@ an unreadable file is replaced in memory by the defaults.
 | `HistorySize` | 40 | 10–300 | samples per graph |
 | `Embedded` | true | | child of the taskbar; false: topmost window above it |
 | `ClickThrough` | false | | mouse passes through: no hover, no menu on graphs |
+| `AutoUpdate` | false | | install new releases without asking (installed copies) |
 | `AllMonitors` | false | | show on every taskbar, ignoring per-monitor `Enabled` |
 
 ## Appearance

@@ -41,7 +41,16 @@ Settings > General > **Start with Windows**. This adds `taskbar-monitor-lite` to
 
 ## Update
 
-Exit from the tray menu, then run the newer setup program. From source:
+Settings > About > **Check for updates**; when there is a newer release, **Download and install** downloads its setup
+program, checks it against the SHA-256 GitHub reports, runs it silently and starts the monitor again. The settings
+window closes.
+
+**Install updates automatically** (off by default) does the same without asking: the monitor checks a few minutes
+after it starts and then once a day, and waits while the settings window is open. A version whose setup failed is not
+tried again automatically; errors go to `%TEMP%\taskbar-monitor-lite.log`. The setup program is not code-signed, so
+with this on, whatever is released on GitHub gets installed.
+
+Only an installed copy updates itself. By hand: exit from the tray menu, then run the newer setup program. From source:
 
 ```powershell
 git pull

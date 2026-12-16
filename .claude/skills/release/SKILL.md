@@ -7,6 +7,7 @@ description: Use when releasing a new version of Taskbar Monitor Lite, or when t
 
 Pushing a `v<version>` tag publishes: `.github/workflows/release.yml` builds the installer and creates the GitHub
 release. Never upload a locally built installer.
+Installed copies update from the latest release: keep the `v<version>` tag and the `*-setup.exe` asset name.
 
 1. Be on an up to date `main` with a clean tree.
 2. Pick the version from the `## Unreleased` entries in `CHANGELOG.md` (features: minor, fixes only: patch) and

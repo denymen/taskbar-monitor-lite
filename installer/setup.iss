@@ -2,6 +2,7 @@
 #define AppName "Taskbar Monitor Lite"
 #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
 #define RunName "taskbar-monitor-lite"
+#define Mutexes "TaskbarMonitorLite,TaskbarMonitorLite.Settings"
 ; Quotes stay doubled: every use is inside a quoted Inno value.
 #define Launch '--headless ""{commonpf}\dotnet\dotnet.exe"" ""{app}\TaskbarMonitorLite.dll""'
 
@@ -18,7 +19,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.22000
 ; A running copy locks the DLL: Setup and Uninstall ask to exit it first.
-AppMutex=TaskbarMonitorLite,TaskbarMonitorLite.Settings
+AppMutex={#Mutexes}
 OutputBaseFilename=TaskbarMonitorLite-{#AppVersion}-setup
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\app.ico
@@ -61,13 +62,31 @@ end;
 
 function InitializeSetup: Boolean;
 var
-  Code: Integer;
+  Code, Tries: Integer;
 begin
+  { The app starts an update and then exits: give it time before AppMutex is checked. }
+  if ExpandConstant('{param:UPDATE}') <> '' then
+    for Tries := 1 to 150 do
+      if CheckForMutexes('{#Mutexes}') then
+        Sleep(200);
+
   Result := HasRuntime;
   if not Result then
     if SuppressibleMsgBox('{#AppName} needs the .NET 10 Desktop Runtime (x64).' + #13#10#13#10 +
       'Open the download page? Run this setup again after installing it.', mbError, MB_YESNO, IDNO) = IDYES then
       ShellExec('open', 'https://dotnet.microsoft.com/download/dotnet/10.0', '', '', SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
+{ /UPDATE names the folder of the copy that asked: start it again, whether or not Setup succeeded. }
+procedure DeinitializeSetup;
+var
+  Folder: String;
+  Code: Integer;
+begin
+  Folder := ExpandConstant('{param:UPDATE}');
+  if Folder <> '' then
+    Exec(ExpandConstant('{sys}\conhost.exe'), '--headless "' + ExpandConstant('{commonpf}\dotnet\dotnet.exe') + '" "' + Folder +
+      '\TaskbarMonitorLite.dll"', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
 { The setting may have been switched on inside the app, so remove it here too, but only if it points at this copy. }
