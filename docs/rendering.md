@@ -10,7 +10,8 @@ Per card, in order:
 2. History graph, clipped to the card (`DrawGraph`), and the optional current-value bar.
 3. Title, value and hover detail, not clipped, so text may spill into the gap between narrow cards. With
    `TextOutline`, each visible text is first drawn eight times one pixel (at 100-199% scaling) around itself, in
-   translucent black for light text and white for dark text.
+   translucent black for light text and white for dark text. Light text is then drawn a second time, so it
+   does not look thinner than dark text.
 
 ## Graph layouts
 

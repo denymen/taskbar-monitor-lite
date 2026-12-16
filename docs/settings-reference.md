@@ -24,7 +24,7 @@ an unreadable file is replaced in memory by the defaults.
 | `CornerRadius` | 6 | 0–16 | |
 | `CardOpacity` | 35 | 0–100 | background opacity, percent |
 | `CurrentBar` | false | | bar with the current level at the right edge |
-| `TextOutline` | true | | thin rim around visible text: black around light text, white around dark; "Classic" turns it off |
+| `TextOutline` | true | | thin rim around visible text: black around light text (which is also drawn a touch heavier), white around dark; "Classic" turns it off |
 | `PixelShift` | false | | OLED: moves the graphs by one pixel around a small square, one step every 3 minutes; titles also move within their card (±2 px across, ±1 px down), one step every 5 minutes |
 | `TitlesNeedShift` | false | | set by "Modern OLED": while `PixelShift` is off, titles set to `Always` show on hover only |
 | `TitleFont`, `TitleFontSize`, `TitleBold` | Segoe UI, 11, false | size 8–22 px | |

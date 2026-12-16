@@ -92,6 +92,8 @@ static class Renderer
                             g.DrawString(text, font, brush == titleBrush ? titleOutline : valueOutline, around, format);
                         }
                 g.DrawString(text, font, brush, place, format);
+                // A dark rim makes light letters look thinner; a second pass gives their edges back some weight.
+                if (s.TextOutline && IsLightText(((SolidBrush)brush).Color)) g.DrawString(text, font, brush, place, format);
             }
 
             var head = At(o.TitlePosition, Line(titleFont));
@@ -266,8 +268,9 @@ static class Renderer
         (int)(a.A + (b.A - a.A) * t), (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
 
     /// <summary>Black around light text, white around dark. The inverse of a grey would be another grey.</summary>
-    static Color Outline(Color text) =>
-        Color.FromArgb(90, 0.299f * text.R + 0.587f * text.G + 0.114f * text.B > 128 ? Color.Black : Color.White);
+    static Color Outline(Color text) => Color.FromArgb(90, IsLightText(text) ? Color.Black : Color.White);
+
+    static bool IsLightText(Color c) => 0.299f * c.R + 0.587f * c.G + 0.114f * c.B > 128;
 
     static Color Pick(string hex, Color fallback) => hex.Length == 0 ? fallback : Parse(hex);
 
