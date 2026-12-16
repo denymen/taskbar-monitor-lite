@@ -42,7 +42,7 @@ Settings > General > **Start with Windows**. This adds `taskbar-monitor-lite` to
 ## Update
 
 Settings > About > **Check for updates**; when there is a newer release, **Download and install** downloads its setup
-program, checks it against the SHA-256 GitHub reports, runs it silently and starts the monitor again. The settings
+program, checks it against the SHA-256 GitHub reports, runs it silently and starts the monitor again, which then shows a notification. The settings
 window closes.
 
 **Install updates automatically** (off by default) does the same without asking: the monitor checks a few minutes

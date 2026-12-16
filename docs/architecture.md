@@ -36,7 +36,7 @@ resets the graph history.
 `Updater` asks the GitHub releases API, downloads the setup program, verifies its digest and starts it with
 `/VERYSILENT /UPDATE=<folder>`. The monitor exits (the settings window asks it to through the named event
 `TaskbarMonitorLite.Exit`). Setup waits for both mutexes, installs, and starts the monitor from that folder again,
-whether or not it succeeded.
+whether or not it succeeded; only after success it adds `--updated`, which shows the notification.
 
 ## Types
 

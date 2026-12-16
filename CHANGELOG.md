@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A notification says when an update has been installed.
+
 ## 0.3.0 - 2026-12-16
 
 - About can download and install a newer release; "Install updates automatically" (off by default) does it daily without

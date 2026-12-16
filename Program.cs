@@ -62,6 +62,9 @@ sealed class App : ApplicationContext
         _update.Start();
     }
 
+    public void ShowUpdated() =>
+        _icon.ShowBalloonTip(5000, "Taskbar Monitor Lite", $"Successfully updated to version {Updater.Current}.", ToolTipIcon.Info);
+
     /// <summary>Follows the colour of the real taskbar, not the graphs' theme setting.</summary>
     static Icon TrayIcon()
     {
@@ -248,6 +251,8 @@ static class Program
             return;
         }
         Application.ThreadException += (_, e) => App.Log(e.Exception);
-        Application.Run(new App());
+        var app = new App();
+        if (args.Contains("--updated")) app.ShowUpdated(); // setup says so after a successful update
+        Application.Run(app);
     }
 }

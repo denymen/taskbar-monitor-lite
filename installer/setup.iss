@@ -77,16 +77,27 @@ begin
       ShellExec('open', 'https://dotnet.microsoft.com/download/dotnet/10.0', '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
+var
+  Installed: Boolean;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    Installed := True;
+end;
+
 { /UPDATE names the folder of the copy that asked: start it again, whether or not Setup succeeded. }
 procedure DeinitializeSetup;
 var
-  Folder: String;
+  Folder, Updated: String;
   Code: Integer;
 begin
   Folder := ExpandConstant('{param:UPDATE}');
+  if Installed then
+    Updated := ' --updated';
   if Folder <> '' then
     Exec(ExpandConstant('{sys}\conhost.exe'), '--headless "' + ExpandConstant('{commonpf}\dotnet\dotnet.exe') + '" "' + Folder +
-      '\TaskbarMonitorLite.dll"', '', SW_SHOWNORMAL, ewNoWait, Code);
+      '\TaskbarMonitorLite.dll"' + Updated, '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
 { The setting may have been switched on inside the app, so remove it here too, but only if it points at this copy. }
