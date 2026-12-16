@@ -19,13 +19,18 @@ static class Renderer
 
         bool light = s.IsLight();
         var ink = light ? Color.FromArgb(20, 20, 20) : Color.FromArgb(245, 245, 245);
-        var card = light ? Color.White : Color.FromArgb(52, 52, 56);
-        using var font = new Font("Segoe UI", s.FontSize * scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var bold = new Font("Segoe UI Semibold", s.FontSize * scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var strong = new SolidBrush(ink);
-        using var soft = new SolidBrush(Color.FromArgb(170, ink));
-        using var near = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+        var card = Pick(s.CardColor, light ? Color.White : Color.FromArgb(52, 52, 56));
+        var shade = light ? Color.FromArgb(150, 255, 255, 255) : Color.FromArgb(150, 0, 0, 0);
+        using var titleFont = MakeFont(s.TitleFont, s.TitleFontSize * scale, s.TitleBold);
+        using var valueFont = MakeFont(s.ValueFont, s.FontSize * scale, s.ValueBold);
+        using var titleBrush = new SolidBrush(Pick(s.TitleColor, Color.FromArgb(180, ink)));
+        using var titleShadow = new SolidBrush(Pick(s.TitleShadowColor, shade));
+        using var valueBrush = new SolidBrush(Pick(s.ValueColor, ink));
+        using var valueShadow = new SolidBrush(Pick(s.ValueShadowColor, shade));
+        // Narrow cards: let text spill into the gap rather than cutting it off.
+        using var near = new StringFormat(StringFormatFlags.NoWrap | StringFormatFlags.NoClip);
         using var far = new StringFormat(near) { Alignment = StringAlignment.Far };
+        using var middle = new StringFormat(near) { Alignment = StringAlignment.Center };
 
         int width = (int)(s.GraphWidth * scale), height = target.Height - (int)(6 * scale);
         int x = 0, top = (int)(3 * scale);
@@ -34,8 +39,6 @@ static class Renderer
             var m = sampler.Metrics[i];
             var o = m.Options;
             var bounds = new RectangleF(x + 0.5f, top + 0.5f, width - 1, height - 1);
-            var main = Parse(o.Color);
-            var other = Parse(o.Color2);
             bool hot = i == hovered;
 
             using var shape = Rounded(bounds, s.CornerRadius * scale);
@@ -46,80 +49,161 @@ static class Renderer
 
             var state = g.Save();
             g.SetClip(shape, CombineMode.Intersect);
-            DrawGraph(g, m, o, bounds, main, other, scale);
+            float barWidth = s.CurrentBar ? 4 * scale : 0;
+            var area = bounds with { Width = bounds.Width - barWidth };
+            float level = DrawGraph(g, m, o, area, Parse(o.Color), Parse(o.Color2), scale);
+            if (s.CurrentBar)
+            {
+                using var bar = new SolidBrush(Pick(s.BarColor, Parse(o.Color)));
+                g.FillRectangle(bar, area.Right, bounds.Bottom - level * bounds.Height, barWidth, level * bounds.Height);
+            }
             g.Restore(state);
 
-            bool title = o.Title == Visibility3.Always || (o.Title == Visibility3.Hover && hot);
-            bool value = o.Value == Visibility3.Always || (o.Value == Visibility3.Hover && hot);
-            float pad = 4 * scale, line = s.FontSize * scale * 1.35f;
-            var head = new RectangleF(x + pad, top + 1, width - 2 * pad, line);
-            if (title) g.DrawString(o.Id, font, soft, head, near);
-            if (value)
+            float pad = 3 * scale;
+            float Line(Font f) => f.Size * 1.3f;
+            RectangleF At(TextPosition p, float line) => new(x + pad,
+                p == TextPosition.Top ? top + 1 : p == TextPosition.Bottom ? top + height - line : top + (height - line) / 2,
+                width - 2 * pad, line);
+            RectangleF Wide(RectangleF box) => RectangleF.Inflate(box, pad + s.Spacing * scale / 2, 0);
+
+            void Text(string text, Font font, Visibility3 when, bool ghost, Brush brush, Brush shadow, RectangleF box, StringFormat format)
             {
-                // The value shares the first row when it fits next to the title, otherwise it goes below.
-                if (title && g.MeasureString(o.Id, font).Width + g.MeasureString(m.Text, bold).Width > head.Width)
-                    head.Y = top + height - line - 1;
-                g.DrawString(m.Text, bold, strong, head, far);
+                bool visible = when == Visibility3.Always || (when == Visibility3.Hover && hot);
+                // Behind visible text while hovered; alone, as a faint hint, before a hover-only text appears.
+                if ((hot && visible) || (when == Visibility3.Hover && ghost && !hot))
+                {
+                    var moved = box;
+                    if (hot) moved.Offset(scale, scale);
+                    g.DrawString(text, font, shadow, ReferenceEquals(format, middle) ? Wide(moved) : moved, format);
+                }
+                if (visible) g.DrawString(text, font, brush, ReferenceEquals(format, middle) ? Wide(box) : box, format);
             }
-            if (hot && m.Detail.Length > 0)
-                g.DrawString(m.Detail, font, strong, new RectangleF(x + pad, top + height - line - 1, width - 2 * pad, line), near);
+
+            var head = At(o.TitlePosition, Line(titleFont));
+            string[] values = o.TwoSeries && !o.Summary ? m.Values : [m.Text];
+            var position = o.ValuePosition;
+            bool titleShown = o.Title == Visibility3.Always || (o.Title == Visibility3.Hover && hot);
+            bool collides = titleShown && position == o.TitlePosition && values.Length == 1;
+            // Same row as the title only if both fit; otherwise the value moves to the opposite edge.
+            bool shared = collides && g.MeasureString(m.Label, titleFont).Width + g.MeasureString(m.Text, valueFont).Width <= head.Width;
+            if (collides && !shared)
+                position = position == TextPosition.Bottom ? TextPosition.Top : TextPosition.Bottom;
+            Text(m.Label, titleFont, o.Title, o.TitleShadow, titleBrush, titleShadow, head, shared ? near : middle);
+
+            if (values.Length == 1)
+                Text(values[0], valueFont, o.Value, o.ValueShadow, valueBrush, valueShadow, At(position, Line(valueFont)), shared ? far : middle);
+            else
+            {
+                Text(values[0], valueFont, o.Value, o.ValueShadow, valueBrush, valueShadow, At(TextPosition.Top, Line(valueFont)), middle);
+                Text(values[1], valueFont, o.Value, o.ValueShadow, valueBrush, valueShadow, At(TextPosition.Bottom, Line(valueFont)), middle);
+            }
+            if (hot && m.Detail.Length > 0 && values.Length == 1)
+            {
+                var free = new[] { TextPosition.Middle, TextPosition.Bottom, TextPosition.Top }
+                    .First(p => p != position && p != o.TitlePosition);
+                Text(m.Detail, titleFont, Visibility3.Always, false, valueBrush, valueShadow, At(free, Line(titleFont)), middle);
+            }
         }
     }
 
-    static void DrawGraph(Graphics g, Sampler.Metric m, CounterSettings o, RectangleF r, Color main, Color other, float scale)
+    /// <summary>Draws the history and returns the current level (0..1) for the side bar.</summary>
+    static float DrawGraph(Graphics g, Sampler.Metric m, CounterSettings o, RectangleF r, Color main, Color second, float scale)
     {
-        float room = r.Height * 0.72f; // keep the text row mostly clear
-        if (o.Id == "CPU" && o.PerCore && m.Cores.Count > 0)
+        bool stacked = o.Layout == GraphLayout.Stacked;
+        bool cores = o.Id == "CPU" && m.Cores.Count > 0;
+        float current = m.FixedMax > 0 ? m.Series[0].Last / m.FixedMax : 0;
+
+        if (cores && o.PerCore)
         {
-            float w = (r.Width - 4 * scale) / m.Cores.Count, x = r.Left + 2 * scale;
+            float w = (r.Width - 4 * scale) / m.Cores.Count, left = r.Left + 2 * scale;
             using var core = new SolidBrush(Color.FromArgb(210, main));
-            foreach (var v in m.Cores.Values)
+            foreach (var history in o.Invert ? m.Cores.Values.Reverse() : m.Cores.Values)
             {
-                float h = Math.Max(1, v / 100 * room);
-                g.FillRectangle(core, x, r.Bottom - h, Math.Max(1, w - 1), h);
-                x += w;
+                float h = Math.Max(1, history.Last / 100 * (r.Height - 1));
+                g.FillRectangle(core, left, r.Bottom - h, Math.Max(1, w - 1), h);
+                left += w;
             }
-            return;
+            return Math.Clamp(current, 0, 1);
         }
 
-        float max = m.FixedMax;
-        if (max == 0 && (o.SharedScale || !o.Mirrored))
-            foreach (var series in m.Series) max = Math.Max(max, series.Max());
-
-        for (int i = 0; i < m.Series.Length; i++)
+        // Each layer is a list of samples; stacked layers accumulate on the ones below.
+        var layers = new List<(float[] Values, Color Color)>();
+        if (cores && stacked)
         {
-            var h = m.Series[i];
-            var color = i == 0 ? main : other;
-            float scaleMax = Math.Max(1, max > 0 ? max : h.Max());
-            bool down = i == 1 && o.Mirrored;
-            float lane = m.Series.Length == 2 && o.Mirrored ? r.Height / 2 : room;
-            float baseline = m.Series.Length == 2 && o.Mirrored ? r.Top + r.Height / 2 : r.Bottom;
+            int n = m.Cores.Count, index = 0;
+            foreach (var history in o.Invert ? m.Cores.Values.Reverse() : m.Cores.Values)
+                layers.Add((Samples(history, n), Mix(main, second, n < 2 ? 0 : index++ / (float)(n - 1))));
+        }
+        else if (m.Series.Length == 2 && o.Layout == GraphLayout.Single)
+        {
+            var sum = Samples(m.Series[0], 1);
+            for (int p = 0; p < sum.Length; p++) sum[p] += m.Series[1][p];
+            layers.Add((sum, main));
+        }
+        else
+        {
+            for (int i = 0; i < m.Series.Length; i++)
+                layers.Add((Samples(m.Series[i], 1), i == 0 ? main : second));
+            if (o.Invert) layers.Reverse();
+        }
+
+        bool mirrored = layers.Count == 2 && o.Layout == GraphLayout.Mirrored;
+        if (stacked)
+            for (int l = 1; l < layers.Count; l++)
+                for (int p = 0; p < layers[l].Values.Length; p++)
+                    layers[l].Values[p] += layers[l - 1].Values[p];
+
+        float max = cores && stacked ? 100 : m.FixedMax;
+        if (max == 0 && (!mirrored || o.SharedScale))
+            foreach (var layer in layers)
+                foreach (var v in layer.Values) max = Math.Max(max, v);
+        if (m.FixedMax == 0 && m.Series[0].Count > 0)
+        {
+            float total = 0, peak = 1;
+            foreach (var series in m.Series)
+            {
+                total += series.Last;
+                peak += series.Max();
+            }
+            current = total / peak;
+        }
+
+        // Draw the top of a stack first so the lower layers stay visible.
+        for (int n = 0; n < layers.Count; n++)
+        {
+            int l = stacked ? layers.Count - 1 - n : n;
+            var (values, color) = layers[l];
+            if (values.Length == 0) continue;
+            float scaleMax = Math.Max(1, max > 0 ? max : values.Max());
+            bool down = mirrored && l == 1;
+            float lane = mirrored ? r.Height / 2 : r.Height;
+            float baseline = mirrored ? r.Top + r.Height / 2 : r.Bottom;
 
             if (o.Style == GraphStyle.Gauge)
             {
+                if (stacked && cores && n > 0) continue; // the top of the stack is the total
                 float thickness = 4 * scale;
-                float y = r.Bottom - (m.Series.Length - i) * (thickness + 2 * scale);
-                using var track = new SolidBrush(Color.FromArgb(50, color));
-                using var fill = new SolidBrush(color);
+                float y = r.Top + r.Height / 2 - thickness / 2 + (stacked ? 0 : (l - (layers.Count - 1) / 2f) * (thickness + 2 * scale));
+                using var track = new SolidBrush(Color.FromArgb(stacked && n > 0 ? 0 : 50, color));
+                using var gauge = new SolidBrush(color);
                 g.FillRectangle(track, r.Left + 4 * scale, y, r.Width - 8 * scale, thickness);
-                g.FillRectangle(fill, r.Left + 4 * scale, y, (r.Width - 8 * scale) * Math.Min(1, h.Last / scaleMax), thickness);
+                g.FillRectangle(gauge, r.Left + 4 * scale, y, (r.Width - 8 * scale) * Math.Min(1, values[^1] / scaleMax), thickness);
                 continue;
             }
-            if (h.Count < 2) continue;
+            if (values.Length < 2) continue;
 
             // The history always spans the full card, newest sample at the right edge.
-            float step = r.Width / (h.Count + (o.Style == GraphStyle.Bars ? 0 : -1));
-            float full = (float)r.Width;
-            var points = new PointF[h.Count];
-            for (int p = 0; p < h.Count; p++)
+            float step = r.Width / (values.Length + (o.Style == GraphStyle.Bars ? 0 : -1));
+            var points = new PointF[values.Length];
+            for (int p = 0; p < values.Length; p++)
             {
-                float v = Math.Min(1, h[p] / scaleMax) * (lane - 1);
-                points[p] = new PointF(r.Right - full + p * step, down ? baseline + v : baseline - v);
+                float v = Math.Min(1, values[p] / scaleMax) * (lane - 1);
+                points[p] = new PointF(r.Left + p * step, down ? baseline + v : baseline - v);
             }
 
             if (o.Style == GraphStyle.Bars)
             {
-                using var bar = new SolidBrush(Color.FromArgb(200, color));
+                using var bar = new SolidBrush(Color.FromArgb(stacked ? 255 : 200, color));
                 foreach (var p in points)
                     g.FillRectangle(bar, p.X, Math.Min(p.Y, baseline), Math.Max(1, step - 1), Math.Abs(p.Y - baseline));
                 continue;
@@ -130,17 +214,40 @@ static class Renderer
                 path.AddLines(points);
                 path.AddLine(points[^1].X, baseline, points[0].X, baseline);
                 using var fill = new LinearGradientBrush(new RectangleF(r.Left, r.Top - 1, r.Width, r.Height + 2),
-                    Color.FromArgb(down ? 30 : 150, color), Color.FromArgb(down ? 150 : 30, color), LinearGradientMode.Vertical);
+                    Color.FromArgb(stacked ? 255 : down ? 30 : 160, color), Color.FromArgb(stacked ? 255 : down ? 160 : 40, color),
+                    LinearGradientMode.Vertical);
                 g.FillPath(fill, path);
+                if (stacked && cores) continue; // 20+ outlines would be noise
             }
             using var pen = new Pen(color, 1.3f * scale) { LineJoin = LineJoin.Round };
             g.DrawLines(pen, points);
         }
+        return Math.Clamp(current, 0, 1);
     }
 
+    static float[] Samples(History h, int divide)
+    {
+        var values = new float[h.Count];
+        for (int i = 0; i < values.Length; i++) values[i] = h[i] / divide;
+        return values;
+    }
+
+    static Color Mix(Color a, Color b, float t) => Color.FromArgb(
+        (int)(a.A + (b.A - a.A) * t), (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+
+    static Color Pick(string hex, Color fallback) => hex.Length == 0 ? fallback : Parse(hex);
+
+    static Font MakeFont(string family, float pixels, bool bold) =>
+        new(family, pixels, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+
+    /// <summary>#RRGGBB or #AARRGGBB.</summary>
     public static Color Parse(string hex)
     {
-        try { return ColorTranslator.FromHtml(hex); }
+        try
+        {
+            if (hex.Length == 9 && hex[0] == '#') return Color.FromArgb(Convert.ToInt32(hex[1..], 16));
+            return ColorTranslator.FromHtml(hex);
+        }
         catch (Exception) { return Color.DeepSkyBlue; } // hand-edited settings file
     }
 

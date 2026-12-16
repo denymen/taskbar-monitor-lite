@@ -99,7 +99,9 @@ sealed class Sampler : IDisposable
     {
         public required CounterSettings Options;
         public required History[] Series;
-        public readonly SortedDictionary<string, float> Cores = new(StringComparer.Ordinal);
+        public readonly SortedDictionary<string, History> Cores = new(StringComparer.Ordinal);
+        public string Label = "";
+        public string[] Values = ["", ""]; // the two series of DISK and NET
         public float FixedMax; // 0 = auto scale
         public string Text = "";
         public string Detail = "";
@@ -114,20 +116,23 @@ sealed class Sampler : IDisposable
     readonly int _gpuEvery;
     int _tick;
     float _gpuValue, _gpuMemValue;
+    readonly int _historySize;
+    string _busiest = "3D";
     bool _disposed;
 
     public Sampler(Settings settings)
     {
         _gpuEvery = Math.Max(1, (int)Math.Ceiling(3.0 / settings.PollSeconds));
+        _historySize = settings.HistorySize;
         foreach (var options in settings.Counters.Where(c => c.Enabled))
         {
-            var m = new Metric { Options = options, Series = new History[options.TwoSeries ? 2 : 1] };
+            var m = new Metric { Label = options.Id, Options = options, Series = new History[options.TwoSeries ? 2 : 1] };
             for (int i = 0; i < m.Series.Length; i++) m.Series[i] = new History(settings.HistorySize);
             switch (options.Id)
             {
                 case "CPU":
                     _cpu = _fast.Add(@"\Processor Information(_Total)\% Processor Utility");
-                    if (options.PerCore) _cores = _fast.Add(@"\Processor Information(*)\% Processor Utility");
+                    if (options.PerCore || options.Layout == GraphLayout.Stacked) _cores = _fast.Add(@"\Processor Information(*)\% Processor Utility");
                     m.FixedMax = 100;
                     break;
                 case "MEM":
@@ -180,12 +185,15 @@ sealed class Sampler : IDisposable
             switch (m.Options.Id)
             {
                 case "CPU":
-                    var cpu = Math.Min(100, _fast.Sum(_cpu));
-                    m.Series[0].Add(cpu);
-                    m.Text = $"{cpu:0}%";
+                    var utility = _fast.Sum(_cpu); // turbo can push this past 100
+                    m.Series[0].Add(Math.Min(100, utility));
+                    m.Text = utility > 100 ? $"100% +{utility - 100:0}" : $"{utility:0}%";
                     _fast.Read(_cores, (name, v) =>
                     {
-                        if (!name.EndsWith("_Total")) m.Cores[name.ToString().PadLeft(8)] = (float)Math.Min(100, v);
+                        if (name.EndsWith("_Total")) return;
+                        var id = name.ToString().PadLeft(8);
+                        if (!m.Cores.TryGetValue(id, out var history)) m.Cores[id] = history = new History(_historySize);
+                        history.Add((float)Math.Min(100, v));
                     });
                     break;
                 case "MEM":
@@ -202,11 +210,17 @@ sealed class Sampler : IDisposable
                     m.Series[0].Add(a);
                     m.Series[1].Add(b);
                     m.Text = Rate(a + b);
+                    m.Values = disk ? [$"R {Rate(a)}", $"W {Rate(b)}"] : [$"\u2193 {Rate(a)}", $"\u2191 {Rate(b)}"];
                     m.Detail = disk ? $"R {Rate(a)}  W {Rate(b)}" : $"\u2193 {Rate(a)}  \u2191 {Rate(b)}";
                     break;
                 case "GPU 3D":
                     m.Series[0].Add(_gpuValue);
                     m.Text = $"{_gpuValue:0}%";
+                    m.Label = "GPU " + _busiest switch
+                    {
+                        "VideoEncode" => "VENC", "VideoDecode" => "VDEC", "Copy" => "COPY", "Cuda" => "CUDA",
+                        "LegacyOverlay" => "OVER", var other => other.Length > 4 ? other[..4].ToUpperInvariant() : other,
+                    };
                     break;
                 case "GPU MEM":
                     m.Series[0].Add(_gpuMemValue);
@@ -230,7 +244,9 @@ sealed class Sampler : IDisposable
             lookup[type] = total + value;
         });
         double max = 0;
-        foreach (var v in _engines.Values) max = Math.Max(max, v);
+        _busiest = "3D";
+        foreach (var (type, v) in _engines)
+            if (v > max) (max, _busiest) = (v, type);
         return (float)Math.Min(100, max);
     }
 

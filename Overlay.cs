@@ -52,7 +52,7 @@ sealed class Overlay : NativeWindow, IDisposable
         if (!GetWindowRect(Taskbar, out var bar)) return;
         var screen = Screen.FromHandle(Taskbar);
         var monitor = settings.For(screen.DeviceName);
-        bool show = monitor.Enabled && sampler.Metrics.Count > 0;
+        bool show = (settings.AllMonitors || monitor.Enabled) && sampler.Metrics.Count > 0;
         // An embedded window follows the taskbar by itself; a floating one has to be hidden by hand.
         if (show && !Embedded)
             show = !fullscreen && IsWindowVisible(Taskbar)

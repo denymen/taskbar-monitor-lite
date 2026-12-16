@@ -25,9 +25,11 @@ window launches it headless.
 ## Features
 
 - Embedded in the taskbar, or floating above it.
-- Settings window (Hungarian UI), applied live: graph style (area, line, bars, gauge), colours, title and value
-  visibility, order, theme, sizes, per-monitor side and offset, per-core CPU bars.
-- Right-click menu on the graphs and on the tray icon; left click opens Task Manager.
+- Settings window (Hungarian UI) with live preview, changes applied immediately: graph style (area, line, bars,
+  gauge) and layout (single, stacked, mirrored; per-core CPU), title and value visibility, position and shadow,
+  fonts and colours, sizes, order, per-monitor side and offset. A "classic" preset takes over the original's theme.
+- Right-click menu (settings, Task Manager, Resource Monitor, about) on the graphs and the tray icon; left click
+  opens Task Manager.
 - Settings are stored in `%LOCALAPPDATA%\TaskbarMonitorLite\settings.json`. On first start the basics are
   imported from the original program's config, if present (which is never modified).
 
@@ -35,4 +37,4 @@ window launches it headless.
 
 Early. Tried on the primary monitor of one machine. Not yet verified: hover and right-click menu, secondary
 monitors, fullscreen hiding in floating mode, auto-hide taskbar, Explorer restart, long runs.
-Vertical taskbars are not supported. The UI is Hungarian only.
+Vertical taskbars and Windows 10 are not supported. The UI is Hungarian only.

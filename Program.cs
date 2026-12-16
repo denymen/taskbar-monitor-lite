@@ -23,11 +23,13 @@ sealed class App : ApplicationContext
     public App()
     {
         _ = _ui.Handle;
-        _menu.Items.Add("Beállítások…", null, (_, _) => OpenSettings());
+        _menu.Items.Add("Beállítások…", null, (_, _) => OpenSettings(""));
         _menu.Items.Add("Feladatkezelő", null, (_, _) => OpenTaskManager());
+        _menu.Items.Add("Erőforrás-figyelő", null, (_, _) => Process.Start(new ProcessStartInfo("resmon.exe") { UseShellExecute = true }));
+        _menu.Items.Add("Névjegy…", null, (_, _) => OpenSettings("--about"));
         _menu.Items.Add("Kilépés", null, (_, _) => ExitThread());
         _icon = new NotifyIcon { Icon = SystemIcons.Application, Text = "Taskbar Monitor Lite", ContextMenuStrip = _menu, Visible = true };
-        _icon.DoubleClick += (_, _) => OpenSettings();
+        _icon.DoubleClick += (_, _) => OpenSettings("");
 
         Directory.CreateDirectory(Settings.Folder);
         if (!File.Exists(Settings.FilePath)) Settings.Default().Save();
@@ -101,7 +103,7 @@ sealed class App : ApplicationContext
 
     public static void OpenTaskManager() => Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true });
 
-    static void OpenSettings() => Process.Start(Program.Launch("--settings"));
+    static void OpenSettings(string extra) => Process.Start(Program.Launch("--settings " + extra));
 
     /// <summary>Two cheap FindWindow lookups instead of walking every window on the desktop.</summary>
     void SyncTaskbars()
@@ -186,7 +188,7 @@ static class Program
         if (!first) return;
         if (settings)
         {
-            SettingsWindow.Run();
+            SettingsWindow.Run(args.Contains("--about"));
             return;
         }
         Application.ThreadException += (_, e) => App.Log(e.Exception);
