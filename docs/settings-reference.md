@@ -24,6 +24,7 @@ an unreadable file is replaced in memory by the defaults.
 | `CornerRadius` | 6 | 0–16 | |
 | `CardOpacity` | 35 | 0–100 | background opacity, percent |
 | `CurrentBar` | false | | bar with the current level at the right edge |
+| `PixelShift` | false | | OLED: moves the graphs by one pixel around a small square, one step every 3 minutes |
 | `TitleFont`, `TitleFontSize`, `TitleBold` | Segoe UI, 11, false | size 8–22 px | |
 | `ValueFont`, `FontSize`, `ValueBold` | Segoe UI Semibold, 11, false | size 8–22 px | |
 | `TitleColor`, `TitleShadowColor`, `ValueColor`, `ValueShadowColor`, `CardColor`, `BarColor` | empty | `#RRGGBB` or `#AARRGGBB` | empty follows the theme (`BarColor`: the graph colour) |
@@ -45,13 +46,14 @@ an unreadable file is replaced in memory by the defaults.
 | `Summary` | true | DISK/NET: one summed value, or both separately |
 | `Color`, `Color2` | per graph, `#F0A030` | main colour; write/upload or the far end of the per-core gradient |
 
-## Per monitor (`Monitors`, keyed by device name such as `\\.\DISPLAY1`)
+## Per monitor (`Monitors`, keyed by monitor model and serial, such as `AOCA601:12345`)
 
 | Property | Default | Meaning |
 | --- | --- | --- |
 | `Enabled` | true | |
 | `Side` | `Right` | `Left` or `Right` end of the taskbar |
 | `Offset` | 0 | extra distance from that end, in physical pixels |
+| `Look` | `Main` | `Main`, `Modern`, `ModernOled` or `Classic`, see below |
 
 ## Example
 
@@ -64,11 +66,26 @@ an unreadable file is replaced in memory by the defaults.
     { "Id": "NET", "Summary": false },
     { "Id": "GPU MEM", "Enabled": false }
   ],
-  "Monitors": { "\\\\.\\DISPLAY1": { "Side": "Left" } }
+  "Monitors": { "AOCA601:12345": { "Side": "Left", "Look": "ModernOled" } }
 }
 ```
 
 Graphs not listed are appended with defaults.
+
+## Presets
+
+"Classic" copies the original program's look; "Modern (default)" restores the default look. "Modern OLED" is the
+modern look made gentle on OLED panels: opaque black cards, dim text, titles on hover only, muted line graphs
+that use little green, and `PixelShift`. A preset overwrites custom colours; "Modern (default)" undoes the others.
+The taskbar behind the graphs is Windows' own: use the dark theme or auto-hide for that.
+
+## Per monitor
+
+The Monitors tab sets, for each monitor, whether the graphs show, the side, the offset and the `Look`: `Main`
+(default: the settings as they are), `Modern`, `ModernOled` or `Classic`, which applies that preset on that
+monitor only. `Monitors` is keyed by model and serial number from the monitor's EDID, so the choices survive
+unplugging; a monitor never seen before gets `Main`. Without a serial number the connector counts too, and two
+monitors reporting the same model and serial share their settings.
 
 ## Import from the original program
 

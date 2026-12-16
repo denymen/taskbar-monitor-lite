@@ -63,6 +63,9 @@ sealed class SettingsWindow : Window
         _preview.MouseLeave += (_, _) => { _hovered = -1; Draw(); };
         _sampling.Tick += (_, _) => { _sampler?.Sample(); Draw(); };
         _save.Tick += (_, _) => { _save.Stop(); _s.Save(); };
+        EventHandler replugged = (_, _) => Dispatcher.BeginInvoke(() => { Displays.Forget(); Build(); });
+        SystemEvents.DisplaySettingsChanged += replugged;
+        Closed += (_, _) => SystemEvents.DisplaySettingsChanged -= replugged;
         Closing += (_, _) => { _sampling.Stop(); if (_save.IsEnabled) _s.Save(); };
         Build();
         Loaded += (_, _) => { Restart(); _sampling.Start(); };
@@ -241,6 +244,7 @@ sealed class SettingsWindow : Window
         p.Children.Add(Number("Corner radius", 0, 16, _s.CornerRadius, v => _s.CornerRadius = v));
         p.Children.Add(Number("Background opacity (%)", 0, 100, _s.CardOpacity, v => _s.CardOpacity = v));
         p.Children.Add(Check("Current-value bar at the right edge of each graph", _s.CurrentBar, v => _s.CurrentBar = v));
+        p.Children.Add(Check("Pixel shift (moves the graphs by a pixel every few minutes, for OLED)", _s.PixelShift, v => _s.PixelShift = v));
 
         p.Children.Add(Heading("Fonts"));
         p.Children.Add(FontRow("Title font", _s.TitleFont, _s.TitleFontSize, _s.TitleBold, (f, size, bold) => (_s.TitleFont, _s.TitleFontSize, _s.TitleBold) = (f, size, bold)));
@@ -262,6 +266,7 @@ sealed class SettingsWindow : Window
             Changed();
             Build();
         }));
+        p.Children.Add(Button("Modern OLED (less burn-in)", () => { _s.ApplyModernOled(); Changed(); Build(); }));
         return p;
     }
 
@@ -269,17 +274,24 @@ sealed class SettingsWindow : Window
     {
         var p = new StackPanel();
         p.Children.Add(Check("Show on all taskbars", _s.AllMonitors, v => _s.AllMonitors = v));
+        p.Children.Add(new TextBlock
+        {
+            Text = "\"Main settings\" is what the other tabs say. Another look replaces it on that monitor only. Each monitor's choices are remembered when it is unplugged.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 0),
+        });
         foreach (var screen in Forms.Screen.AllScreens)
         {
-            var name = screen.DeviceName;
-            if (!_s.Monitors.TryGetValue(name, out var m)) m = _s.Monitors[name] = new MonitorSettings();
+            var display = Displays.Get(screen.DeviceName);
+            if (!_s.Monitors.TryGetValue(display.Id, out var m)) m = _s.Monitors[display.Id] = new MonitorSettings();
             p.Children.Add(new TextBlock
             {
-                Text = $"{name.TrimStart('\\', '.')} – {screen.Bounds.Width}×{screen.Bounds.Height}{(screen.Primary ? " (primary)" : "")}",
+                Text = $"{screen.DeviceName.TrimStart('\\', '.')}{(display.Name.Length > 0 ? " " + display.Name : "")} – {screen.Bounds.Width}×{screen.Bounds.Height}{(screen.Primary ? " (primary)" : "")}",
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 12, 0, 4),
             });
             p.Children.Add(Check("Show on this taskbar", m.Enabled, v => m.Enabled = v));
+            p.Children.Add(Choice("Look", ["Main settings", "Modern (default)", "Modern OLED", "Classic"], (int)m.Look, v => m.Look = (Look)v));
             p.Children.Add(Choice("Side", ["Left", "Right"], (int)m.Side, v => m.Side = (Side)v));
             p.Children.Add(Number("Offset from the edge (pixels)", 0, 2000, m.Offset, v => m.Offset = v));
         }

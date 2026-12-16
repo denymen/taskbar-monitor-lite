@@ -1,7 +1,7 @@
 # Taskbar Monitor Lite
 
 Windows 11 taskbar resource graphs (CPU, memory, disk, network, GPU, GPU memory). .NET 10, WinForms for the
-overlay and tray, WPF (code only, no XAML) for the settings window. About 1,700 lines in six `.cs` files.
+overlay and tray, WPF (code only, no XAML) for the settings window. About 1,700 lines in seven `.cs` files.
 GPL-3.0. Everything in the repository (code, comments, UI, docs, commits) is in **English**.
 
 ## Commands
@@ -25,6 +25,7 @@ root with the Roslyn that ships in PowerShell 7, referencing the installed .NET 
 | `Sampler.cs` | PDH wrapper, `History` ring buffer, one `Metric` per enabled graph |
 | `Renderer.cs` | draws all graphs into one bitmap; used by the overlay and the settings preview |
 | `Overlay.cs` | the layered window on one taskbar: placement, mouse, Win32 |
+| `Displays.cs` | which physical monitor a display name is (EDID) |
 | `Settings.cs` | settings model, load/save, defaults, import from the original program, presets |
 | `SettingsWindow.cs` | WPF settings UI with live preview (separate process) |
 

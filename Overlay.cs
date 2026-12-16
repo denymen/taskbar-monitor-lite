@@ -51,7 +51,8 @@ sealed class Overlay : NativeWindow, IDisposable
     {
         if (!GetWindowRect(Taskbar, out var bar)) return;
         var screen = Screen.FromHandle(Taskbar);
-        var monitor = settings.For(screen.DeviceName);
+        var monitor = settings.For(Displays.Get(screen.DeviceName).Id);
+        settings = settings.With(monitor.Look);
         bool show = (settings.AllMonitors || monitor.Enabled) && sampler.Metrics.Count > 0;
         // An embedded window follows the taskbar by itself; a floating one has to be hidden by hand.
         if (show && !Embedded)
@@ -84,13 +85,23 @@ sealed class Overlay : NativeWindow, IDisposable
         int x = monitor.Side == Side.Left
             ? bar.Left + monitor.Offset
             : bar.Right - reserved - size.Width - monitor.Offset;
-        Present(Embedded ? new Point(x - bar.Left, 0) : new Point(x, bar.Top), _bitmap);
+        var at = Embedded ? new Point(x - bar.Left, 0) : new Point(x, bar.Top);
+        if (settings.PixelShift) at.Offset(Shift(Environment.TickCount64));
+        Present(at, _bitmap);
         if (!_visible)
         {
             ShowWindow(Handle, 4); // show without activating
             _visible = true;
         }
         if (Embedded) Raise(); // stay above the taskbar's own XAML surface
+    }
+
+    /// <summary>A slow square orbit, one step every three minutes, so static edges don't stay on the same pixels.</summary>
+    static Point Shift(long milliseconds)
+    {
+        ReadOnlySpan<(int X, int Y)> orbit = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
+        var (x, y) = orbit[(int)(milliseconds / 180_000 % orbit.Length)];
+        return new Point(x, y);
     }
 
     protected override void WndProc(ref Message m)

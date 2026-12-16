@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A look per monitor; monitor settings now follow the physical monitor, not the display number.
+- "Modern OLED" preset against burn-in, and a pixel shift option.
 - Stacked, single and mirrored layouts, per-core CPU history, inverted order.
 - Title and value position, shadows, separate disk/network values.
 - Fonts, custom colours, current-value bar, "Classic" and "Modern" presets.

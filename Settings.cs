@@ -10,6 +10,7 @@ enum Visibility3 { Always, Hover, Never }
 enum Side { Left, Right }
 enum GraphLayout { Single, Stacked, Mirrored }
 enum TextPosition { Top, Middle, Bottom }
+enum Look { Main, Modern, ModernOled, Classic } // Main: whatever the other tabs say
 
 sealed class CounterSettings
 {
@@ -38,6 +39,7 @@ sealed class MonitorSettings
     public bool Enabled { get; set; } = true;
     public Side Side { get; set; } = Side.Right;
     public int Offset { get; set; }
+    public Look Look { get; set; } = Look.Main;
 }
 
 sealed class Settings
@@ -60,6 +62,7 @@ sealed class Settings
     public string CardColor { get; set; } = "";
     public string BarColor { get; set; } = "";
     public bool CurrentBar { get; set; }
+    public bool PixelShift { get; set; }          // OLED: nudge the graphs by a pixel every few minutes
     public bool AllMonitors { get; set; }          // show everywhere, ignoring the per-monitor switch
     public int CornerRadius { get; set; } = 6;
     public int CardOpacity { get; set; } = 35; // percent
@@ -77,7 +80,33 @@ sealed class Settings
 
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
+    /// <summary>By <see cref="Displays.Info.Id"/>; a monitor never seen before gets the defaults.</summary>
     public MonitorSettings For(string monitor) => Monitors.GetValueOrDefault(monitor) ?? new MonitorSettings();
+
+    readonly Dictionary<Look, Settings> _looks = [];
+
+    /// <summary>These settings, or a copy with a preset laid over them for one monitor. Copies are made once.</summary>
+    public Settings With(Look look)
+    {
+        if (look == Look.Main) return this;
+        if (_looks.TryGetValue(look, out var copy)) return copy;
+        copy = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(this, Json), Json)!;
+        if (look == Look.Modern) copy.ApplyModern();
+        else if (look == Look.ModernOled) copy.ApplyModernOled();
+        else copy.ApplyClassic();
+        return _looks[look] = copy;
+    }
+
+    /// <summary>Earlier versions keyed monitors by display name, which does not stay with a monitor.</summary>
+    void AdoptDisplayNames()
+    {
+        foreach (var name in Monitors.Keys.Where(k => k.StartsWith(@"\\.\")).ToList())
+        {
+            if (System.Windows.Forms.Screen.AllScreens.Any(s => s.DeviceName == name))
+                Monitors.TryAdd(Displays.Get(name).Id, Monitors[name]);
+            Monitors.Remove(name); // otherwise a new monitor could inherit it
+        }
+    }
 
     public static Settings Load()
     {
@@ -116,6 +145,7 @@ sealed class Settings
             if (!Counters.Any(c => c.Id == id)) Counters.Add(Preset(id));
         foreach (var c in Counters)
             c.Layout ??= c.TwoSeries ? GraphLayout.Mirrored : GraphLayout.Single;
+        AdoptDisplayNames();
         return this;
     }
 
@@ -188,13 +218,13 @@ sealed class Settings
             // no usable theme file: the original's built-in dark colours
         }
 
-        Theme = ThemeMode.Dark;
+        (Theme, PixelShift, CardColor) = (ThemeMode.Dark, false, "");
         (TitleColor, TitleShadowColor, ValueColor, ValueShadowColor, BarColor) = (title, titleShadow, value, valueShadow, bar);
         (TitleFont, TitleBold, TitleFontSize, ValueFont, ValueBold, FontSize) = ("Arial", true, 9, "Arial", true, 9);
         (CardOpacity, CornerRadius, CurrentBar, GraphWidth, Spacing) = (0, 0, true, Math.Max(HistorySize, 50), 10);
         foreach (var c in Counters)
         {
-            (c.Color, c.Color2, c.Style) = (high, low, GraphStyle.Area);
+            (c.Color, c.Color2, c.Style, c.TitleShadow) = (high, low, GraphStyle.Area, true);
             (c.Title, c.TitlePosition, c.Value, c.ValuePosition) = (Visibility3.Hover, TextPosition.Middle, Visibility3.Always, TextPosition.Top);
         }
         Sanitize();
@@ -205,6 +235,7 @@ sealed class Settings
     {
         var d = new Settings();
         (Theme, GraphWidth, Spacing, CornerRadius, CardOpacity, CurrentBar) = (d.Theme, d.GraphWidth, d.Spacing, d.CornerRadius, d.CardOpacity, d.CurrentBar);
+        PixelShift = d.PixelShift;
         (TitleFont, TitleBold, TitleFontSize, ValueFont, ValueBold, FontSize) = (d.TitleFont, d.TitleBold, d.TitleFontSize, d.ValueFont, d.ValueBold, d.FontSize);
         (TitleColor, TitleShadowColor, ValueColor, ValueShadowColor, CardColor, BarColor) = ("", "", "", "", "", "");
         foreach (var c in Counters)
@@ -212,6 +243,23 @@ sealed class Settings
             var look = Preset(c.Id);
             (c.Color, c.Color2, c.Title, c.TitlePosition, c.Value, c.ValuePosition) =
                 (look.Color, look.Color2, look.Title, look.TitlePosition, look.Value, look.ValuePosition);
+            (c.Style, c.TitleShadow) = (look.Style, look.TitleShadow);
+        }
+    }
+
+    /// <summary>
+    /// The modern look made gentle on OLED: unlit black cards, dim text, few lit pixels, muted colours that
+    /// use little green (the fastest wearing subpixel in QD-OLED tests), and pixel shift.
+    /// </summary>
+    public void ApplyModernOled()
+    {
+        ApplyModern();
+        (Theme, CardColor, CardOpacity, PixelShift) = (ThemeMode.Dark, "#000000", 100, true);
+        (TitleColor, ValueColor) = ("#8A8A8A", "#A0A0A0");
+        foreach (var c in Counters)
+        {
+            c.Color = c.Id switch { "CPU" => "#4A6FB0", "MEM" => "#8A5FB0", "DISK" => "#6A64B0", "NET" => "#4A78A8", "GPU 3D" => "#B0584A", _ => "#A84E78" };
+            (c.Color2, c.Style, c.Title, c.TitleShadow) = ("#A8683C", GraphStyle.Line, Visibility3.Hover, false);
         }
     }
 

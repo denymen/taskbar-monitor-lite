@@ -37,7 +37,7 @@ static class Renderer
         for (int i = 0; i < sampler.Metrics.Count; i++, x += width + (int)(s.Spacing * scale))
         {
             var m = sampler.Metrics[i];
-            var o = m.Options;
+            var o = s.Counters.Find(c => c.Id == m.Options.Id) ?? m.Options; // looks may differ per monitor
             var bounds = new RectangleF(x + 0.5f, top + 0.5f, width - 1, height - 1);
             bool hot = i == hovered;
 
