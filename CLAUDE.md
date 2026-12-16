@@ -12,11 +12,13 @@ GPL-3.0. Everything in the repository (code, comments, UI, docs, commits) is in 
 dotnet bin\TaskbarMonitorLite.dll             # monitor (tray icon + taskbar graphs)
 dotnet bin\TaskbarMonitorLite.dll --settings  # settings window only
 .\tools\build-installer.ps1      # setup program into dist\ (needs Inno Setup 6)
+.\tools\make-icons.ps1          # regenerate the icon and logo pack in assets\
 .\tools\ui-test.ps1              # smoke test with throwaway settings; exit any running copy first
 ```
 
 There is no SDK, no `.csproj`, no NuGet and no unit test project. `build.ps1` compiles every `*.cs` in the
-root with the Roslyn that ships in PowerShell 7, referencing the installed .NET 10 Desktop Runtime.
+root with the Roslyn that ships in PowerShell 7, referencing the installed .NET 10 Desktop Runtime,
+and embeds the icons and logos from `assets\`.
 
 ## Map
 

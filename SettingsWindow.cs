@@ -40,6 +40,9 @@ sealed class SettingsWindow : Window
     SettingsWindow()
     {
         Title = "Taskbar Monitor Lite – Settings";
+        using (var icon = Program.Resource("app.ico"))
+            Icon = System.Windows.Media.Imaging.BitmapFrame.Create(icon,
+                System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
         Width = 720;
         Height = 820;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -299,12 +302,29 @@ sealed class SettingsWindow : Window
         return p;
     }
 
+    /// <summary>Matches the window itself, which follows the apps theme rather than the taskbar's.</summary>
+    static UIElement Logo()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+        var light = key?.GetValue("AppsUseLightTheme") is int and > 0;
+        using var stream = Program.Resource(light ? "logo-on-light.png" : "logo-on-dark.png");
+        var image = new System.Windows.Controls.Image
+        {
+            Source = System.Windows.Media.Imaging.BitmapFrame.Create(stream,
+                System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad),
+            Height = 64, HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+        return image;
+    }
+
     UIElement About()
     {
         const string repo = "https://github.com/denymen/taskbar-monitor-lite";
         var p = new StackPanel();
         var version = typeof(SettingsWindow).Assembly.GetName().Version!.ToString(3);
-        p.Children.Add(Heading($"Taskbar Monitor Lite {version}"));
+        p.Children.Add(Logo());
+        p.Children.Add(Heading($"Version {version}"));
         p.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Inspired by the original taskbar-monitor by Leandro Lugarinho. GPL-3.0." });
         p.Children.Add(Button("Project on GitHub", () => Open(repo)));
         p.Children.Add(Button("The original program", () => Open("https://github.com/leandrosa81/taskbar-monitor")));

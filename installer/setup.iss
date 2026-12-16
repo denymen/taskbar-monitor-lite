@@ -21,6 +21,12 @@ MinVersion=10.0.22000
 AppMutex=TaskbarMonitorLite,TaskbarMonitorLite.Settings
 OutputBaseFilename=TaskbarMonitorLite-{#AppVersion}-setup
 UninstallDisplayName={#AppName}
+UninstallDisplayIcon={app}\app.ico
+SetupIconFile=..\assets\app.ico
+WizardImageFile=..\assets\installer\wizard.bmp
+WizardSmallImageFile=..\assets\installer\wizard-small.bmp
+; The first page carries the logo; Inno Setup skips it by default.
+DisableWelcomePage=no
 WizardStyle=modern
 SolidCompression=yes
 
@@ -31,9 +37,10 @@ Name: autostart; Description: "Start with Windows"; Flags: checkedonce
 Source: "{#BinDir}\TaskbarMonitorLite.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\TaskbarMonitorLite.runtimeconfig.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"
+Source: "..\assets\app.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{sys}\conhost.exe"; Parameters: "{#Launch}"
+Name: "{autoprograms}\{#AppName}"; Filename: "{sys}\conhost.exe"; Parameters: "{#Launch}"; IconFilename: "{app}\app.ico"
 
 [Registry]
 ; Same value the "Start with Windows" setting writes.

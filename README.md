@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-on-dark.svg">
+  <img alt="" src="assets/logo/logo-on-light.svg" width="420">
+</picture>
+
 # Taskbar Monitor Lite
 
 CPU, memory, disk, network, GPU and GPU memory graphs on the Windows 11 taskbar.

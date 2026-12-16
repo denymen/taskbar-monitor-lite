@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace TaskbarMonitorLite;
 
@@ -28,8 +29,9 @@ sealed class App : ApplicationContext
         _menu.Items.Add("Resource Monitor", null, (_, _) => Process.Start(new ProcessStartInfo("resmon.exe") { UseShellExecute = true }));
         _menu.Items.Add("About…", null, (_, _) => OpenSettings("--about"));
         _menu.Items.Add("Exit", null, (_, _) => ExitThread());
-        _icon = new NotifyIcon { Icon = SystemIcons.Application, Text = "Taskbar Monitor Lite", ContextMenuStrip = _menu, Visible = true };
+        _icon = new NotifyIcon { Icon = TrayIcon(), Text = "Taskbar Monitor Lite", ContextMenuStrip = _menu, Visible = true };
         _icon.DoubleClick += (_, _) => OpenSettings("");
+        SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
 
         Directory.CreateDirectory(Settings.Folder);
         if (!File.Exists(Settings.FilePath)) Settings.Default().Save();
@@ -48,6 +50,22 @@ sealed class App : ApplicationContext
         _hook = SetWinEventHook(3, 3, 0, _onForeground, 0, 0, 0);
 
         new Thread(Loop) { IsBackground = true }.Start();
+    }
+
+    /// <summary>Follows the colour of the real taskbar, not the graphs' theme setting.</summary>
+    static Icon TrayIcon()
+    {
+        var light = new Settings { Theme = ThemeMode.Auto }.IsLight();
+        using var stream = Program.Resource(light ? "tray-light.ico" : "tray.ico");
+        return new Icon(stream, SystemInformation.SmallIconSize);
+    }
+
+    void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category != UserPreferenceCategory.General) return;
+        var old = _icon.Icon;
+        _icon.Icon = TrayIcon();
+        old?.Dispose();
     }
 
     /// <summary>Sampling runs here so a slow counter can never stall the window attached to the taskbar.</summary>
@@ -157,6 +175,7 @@ sealed class App : ApplicationContext
         foreach (var o in _overlays) o.Dispose();
         _overlays.Clear();
         _sampler.Dispose();
+        SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
         _icon.Dispose();
         base.ExitThreadCore();
     }
@@ -171,6 +190,8 @@ sealed class App : ApplicationContext
 static class Program
 {
     public static string Dll => Path.Combine(AppContext.BaseDirectory, "TaskbarMonitorLite.dll");
+
+    public static Stream Resource(string name) => typeof(Program).Assembly.GetManifestResourceStream(name)!;
 
     /// <summary>conhost --headless keeps dotnet.exe from opening a console window.</summary>
     public static string HeadlessArguments(string extra) => $"--headless \"{Environment.ProcessPath}\" \"{Dll}\" {extra}".TrimEnd();
