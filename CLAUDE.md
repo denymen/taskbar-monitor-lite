@@ -62,4 +62,5 @@ Deeper: [docs/architecture.md](docs/architecture.md), [docs/windows-integration.
 
 ## Skills
 
-`.claude/skills/`: `build-and-run`, `ui-test`, `add-setting`, `add-metric`, `performance-check`.
+`.claude/skills/`: `build-and-run`, `ui-test`, `add-setting`, `add-metric`, `performance-check`,
+`release`.

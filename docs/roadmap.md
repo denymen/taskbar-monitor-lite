@@ -17,7 +17,7 @@
 
 ## Ideas
 
-- Unit tests and a CI build on `windows-latest`
+- Unit tests and a CI build on every push
 - An update check that compares versions and links the download
 - Temperatures, battery, per-adapter network
 - Own tray icon

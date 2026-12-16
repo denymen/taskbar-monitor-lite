@@ -22,9 +22,13 @@ remove it deliberately.
 
 ## Release
 
-1. Raise the version in `build.ps1` and date it in `CHANGELOG.md`.
-2. Run `.\tools\build-installer.ps1` (needs Inno Setup 6); the setup program lands in `dist\`.
-3. Tag `v<version>` and attach the setup program to a GitHub release.
+1. Raise the version in `build.ps1` and date its section in `CHANGELOG.md`.
+2. Commit, push, then push a `v<version>` tag.
+
+`.github/workflows/release.yml` builds the installer on `windows-latest` and publishes the release with the
+changelog section as its description. Running the workflow by hand builds without publishing. Locally,
+`.\tools\build-installer.ps1` (needs Inno Setup 6) puts the setup program in `dist\`. Agents follow the
+`release` skill.
 
 ## Testing
 

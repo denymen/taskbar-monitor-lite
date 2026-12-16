@@ -1,0 +1,52 @@
+# A v* tag builds the installer and publishes the GitHub release.
+# Started by hand (workflow_dispatch) it only builds, as a dry run: the installer is kept as a run artifact.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+              choco install innosetup -y --no-progress
+              if ($LASTEXITCODE) { throw 'Inno Setup install failed' }
+          }
+
+      - name: Build installer
+        run: .\tools\build-installer.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: dist/*-setup.exe
+          if-no-files-found: error
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $setup = "dist\TaskbarMonitorLite-$version-setup.exe"
+          if (-not (Test-Path $setup)) { throw "Tag $env:GITHUB_REF_NAME does not match the version in build.ps1" }
+          .\tools\release-notes.ps1 -Version $version | Set-Content dist\notes.md
+          gh release create $env:GITHUB_REF_NAME $setup --verify-tag --title "Taskbar Monitor Lite $version" --notes-file dist\notes.md
+          if ($LASTEXITCODE) { throw 'gh release create failed' }
