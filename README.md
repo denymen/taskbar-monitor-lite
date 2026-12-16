@@ -7,7 +7,13 @@ A from-scratch .NET 10 rewrite inspired by
 drawing path. In a one-minute measurement on one laptop it used 0.31% of one core
 ([details](docs/performance.md)).
 
-## Quick start
+## Install
+
+Download the setup program from the
+[latest release](https://github.com/denymen/taskbar-monitor-lite/releases/latest). Needs Windows 11 and the
+.NET 10 Desktop Runtime.
+
+## Build from source
 
 Needs Windows 11, PowerShell 7 and the .NET 10 Desktop Runtime. No SDK.
 

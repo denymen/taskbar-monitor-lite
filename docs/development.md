@@ -15,10 +15,16 @@ Consequences:
 - The C# version is whatever that PowerShell's Roslyn supports.
 - There is no IDE project file; editors will not resolve references out of the box.
 - New source files go in the root (subfolders are not compiled).
-- The assembly has no version attribute yet, so About shows 0.0.0.
+- There is no version file: the version is set in `build.ps1`.
 
 If the project outgrows this, adding a `.csproj` for the SDK is the natural step; keep `build.ps1` working or
 remove it deliberately.
+
+## Release
+
+1. Raise the version in `build.ps1` and date it in `CHANGELOG.md`.
+2. Run `.\tools\build-installer.ps1` (needs Inno Setup 6); the setup program lands in `dist\`.
+3. Tag `v<version>` and attach the setup program to a GitHub release.
 
 ## Testing
 

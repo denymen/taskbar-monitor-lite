@@ -2,7 +2,16 @@
 
 ## Install
 
-Requirements: Windows 11, PowerShell 7, .NET 10 Desktop Runtime.
+Requirements: Windows 11 and the .NET 10 Desktop Runtime (x64).
+
+Download the setup program from the
+[latest release](https://github.com/denymen/taskbar-monitor-lite/releases/latest) and run it. It installs for
+the current user into `%LOCALAPPDATA%\Programs\TaskbarMonitorLite`. It is not code-signed, so SmartScreen may
+warn: "More info" > "Run anyway".
+
+### From source
+
+Also needs PowerShell 7.
 
 ```powershell
 git clone https://github.com/denymen/taskbar-monitor-lite
@@ -32,7 +41,7 @@ Settings > General > **Start with Windows**. This adds `taskbar-monitor-lite` to
 
 ## Update
 
-Exit from the tray menu, then:
+Exit from the tray menu, then run the newer setup program. From source:
 
 ```powershell
 git pull
@@ -41,4 +50,6 @@ git pull
 
 ## Uninstall
 
-Turn off "Start with Windows", choose Exit, delete the folder and `%LOCALAPPDATA%\TaskbarMonitorLite`.
+Choose Exit, then uninstall from Windows Settings > Apps. Settings stay in `%LOCALAPPDATA%\TaskbarMonitorLite`;
+delete that folder too if you do not want them. From source: turn off "Start with Windows", choose Exit and
+delete both folders.
