@@ -318,6 +318,22 @@ sealed class SettingsWindow : Window
         return image;
     }
 
+    static UIElement Author()
+    {
+        using var stream = Program.Resource("claude.png");
+        var icon = new System.Windows.Controls.Image
+        {
+            Source = System.Windows.Media.Imaging.BitmapFrame.Create(stream,
+                System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad),
+            Width = 16, Height = 16, Margin = new Thickness(6, 0, 0, 0), ToolTip = "Built with Claude",
+        };
+        RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
+        var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+        row.Children.Add(new TextBlock { Text = "Made by Dénes Sávoli", VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(icon);
+        return row;
+    }
+
     UIElement About()
     {
         const string repo = "https://github.com/denymen/taskbar-monitor-lite";
@@ -325,6 +341,7 @@ sealed class SettingsWindow : Window
         var version = typeof(SettingsWindow).Assembly.GetName().Version!.ToString(3);
         p.Children.Add(Logo());
         p.Children.Add(Heading($"Version {version}"));
+        p.Children.Add(Author());
         p.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Inspired by the original taskbar-monitor by Leandro Lugarinho. GPL-3.0." });
         p.Children.Add(Button("Project on GitHub", () => Open(repo)));
         p.Children.Add(Button("The original program", () => Open("https://github.com/leandrosa81/taskbar-monitor")));

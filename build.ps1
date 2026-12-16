@@ -23,7 +23,7 @@ foreach ($dll in Get-ChildItem "$root\Microsoft.WindowsDesktop.App\$version", "$
 $parse = [Microsoft.CodeAnalysis.CSharp.CSharpParseOptions]::Default.WithLanguageVersion('Latest')
 $trees = [System.Collections.Generic.List[Microsoft.CodeAnalysis.SyntaxTree]]::new()
 # The one place the version is set; About, the update check and the installer all read it from the DLL.
-$usings = 'global using System; global using System.IO; global using System.Linq; global using System.Threading; global using System.Collections.Generic; [assembly: System.Reflection.AssemblyVersion("0.2.0")] [assembly: System.Reflection.AssemblyFileVersion("0.2.0")]'
+$usings = 'global using System; global using System.IO; global using System.Linq; global using System.Threading; global using System.Collections.Generic; [assembly: System.Reflection.AssemblyVersion("0.2.1")] [assembly: System.Reflection.AssemblyFileVersion("0.2.1")]'
 $trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([string]$usings, $parse))
 foreach ($file in Get-ChildItem $PSScriptRoot -Filter *.cs) {
     $trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($file.FullName), $parse, $file.FullName))
@@ -33,7 +33,7 @@ $options = [Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new('Window
     WithAllowUnsafe($true).WithOptimizationLevel('Release').WithNullableContextOptions('Enable')
 $compilation = [Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('TaskbarMonitorLite', $trees, $references, $options)
 # The icons and logos travel inside the DLL, under their file names.
-$resources = foreach ($path in 'app.ico', 'tray.ico', 'tray-light.ico', 'logo\logo-on-dark.png', 'logo\logo-on-light.png') {
+$resources = foreach ($path in 'app.ico', 'tray.ico', 'tray-light.ico', 'logo\logo-on-dark.png', 'logo\logo-on-light.png', 'claude.png') {
     $file = "$PSScriptRoot\assets\$path"
     $name = Split-Path $path -Leaf
     [Microsoft.CodeAnalysis.ResourceDescription]::new($name, [Func[IO.Stream]] { [IO.File]::OpenRead($file) }.GetNewClosure(), $true)
