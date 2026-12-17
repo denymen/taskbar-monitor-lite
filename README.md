@@ -12,6 +12,31 @@ A from-scratch .NET 10 rewrite inspired by
 drawing path. In a one-minute measurement on one laptop it used 0.31% of one core
 ([details](docs/performance.md)).
 
+<p align="center">
+  <img src="docs/images/taskbar.png" alt="CPU, memory, disk, network, GPU and GPU memory graphs on the Windows 11 taskbar" width="442">
+</p>
+
+### Looks and graph styles
+
+Everything below is on the real taskbar. The looks are presets on the Appearance tab, or set per monitor on the
+Monitors tab; the graph style and layout are chosen per graph on the Graphs tab.
+
+| | |
+| --- | --- |
+| **Modern**, area graphs (default) | <img src="docs/images/style-modern-area.png" alt="Modern look, area graphs" width="412"> |
+| **Modern**, line graphs | <img src="docs/images/style-modern-line.png" alt="Modern look, line graphs" width="412"> |
+| **Modern**, bar graphs | <img src="docs/images/style-modern-bars.png" alt="Modern look, bar graphs" width="412"> |
+| **Modern**, gauges | <img src="docs/images/style-modern-gauge.png" alt="Modern look, gauges" width="412"> |
+| **Modern**, CPU stacked, disk and network mirrored | <img src="docs/images/style-modern-mirrored.png" alt="Modern look, stacked and mirrored graphs" width="412"> |
+| **Modern**, wider graphs, rounder and more opaque cards, current-value bar | <img src="docs/images/style-modern-bar.png" alt="Modern look, wide graphs with current-value bars" width="560"> |
+| **Modern OLED**, gentle on OLED panels | <img src="docs/images/style-modern-oled.png" alt="Modern OLED look" width="412"> |
+| **Classic**, like the original program | <img src="docs/images/style-classic.png" alt="Classic look" width="364"> |
+
+<p align="center">
+  <img src="docs/images/settings-graphs.png" alt="Settings window, Graphs tab" width="360">
+  <img src="docs/images/settings-appearance.png" alt="Settings window, Appearance tab" width="360">
+</p>
+
 ## Install
 
 Download the setup program from the
