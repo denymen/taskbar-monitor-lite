@@ -46,7 +46,7 @@ an unreadable file is replaced in memory by the defaults.
 | `Title`, `Value` | `Always` | `Always`, `Hover`, `Never` |
 | `TitlePosition`, `ValuePosition` | `Top`, `Bottom` | `Top`, `Middle`, `Bottom` |
 | `TitleShadow`, `ValueShadow` | true | faint shadow hint while a hover-only text is hidden |
-| `Summary` | true | DISK/NET: one summed value, or both separately |
+| `Summary` | true | DISK/NET: one summed value, or both separately (top and bottom row; the title then sits in the middle) |
 | `Color`, `Color2` | per graph, `#F0A030` | main colour; write/upload or the far end of the per-core gradient |
 
 ## Per monitor (`Monitors`, keyed by monitor model and serial, such as `AOCA601:12345`)
@@ -86,7 +86,10 @@ The taskbar behind the graphs is Windows' own: use the dark theme or auto-hide f
 
 The Monitors tab sets, for each monitor, whether the graphs show, the side, the offset and the `Look`: `Main`
 (default: the settings as they are), `Modern`, `ModernOled` or `Classic`, which applies that preset on that
-monitor only. `Monitors` is keyed by model and serial number from the monitor's EDID, so the choices survive
+monitor only. A preset never changes the layout: `GraphWidth`, `Spacing`, `FontSize`, `TitleFontSize`, `CurrentBar`, `BarColor` and, per graph,
+`Title`, `Value`, `TitlePosition`, `ValuePosition`, `Color` and `Color2` are the same on every monitor, whatever
+its `Look`: what is shown, where and in which graph colours comes from the main settings, how the rest looks
+(graph style, card and text colours, theme, fonts, pixel shift) from the preset. `Monitors` is keyed by model and serial number from the monitor's EDID, so the choices survive
 unplugging; a monitor never seen before gets `Main`. Without a serial number the connector counts too, and two
 monitors reporting the same model and serial share their settings.
 

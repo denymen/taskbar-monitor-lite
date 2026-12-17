@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2 - 2026-12-17
+
+- With "Summed value" off, the title moves to the middle row instead of overlapping the upper of the two values.
+- Graph width, spacing, font sizes, the current-value bar and its colour, the graph colours and the visibility and position of
+  titles and values now apply on every monitor, also on those with a Modern, Modern OLED or Classic look; the per-monitor look
+  only changes the appearance.
+
 ## 0.3.1 - 2026-12-16
 
 - A notification says when an update has been installed.

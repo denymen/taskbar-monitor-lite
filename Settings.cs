@@ -97,6 +97,18 @@ sealed class Settings
         if (look == Look.Modern) copy.ApplyModern();
         else if (look == Look.ModernOled) copy.ApplyModernOled();
         else copy.ApplyClassic();
+        // Layout follows the user's own choices on every monitor; a preset only changes the appearance.
+        (copy.GraphWidth, copy.Spacing, copy.FontSize, copy.TitleFontSize, copy.CurrentBar, copy.BarColor) =
+            (GraphWidth, Spacing, FontSize, TitleFontSize, CurrentBar, BarColor);
+        foreach (var c in copy.Counters)
+        {
+            var main = Counters.Find(x => x.Id == c.Id);
+            if (main != null)
+            {
+                (c.Title, c.TitlePosition, c.Value, c.ValuePosition) = (main.Title, main.TitlePosition, main.Value, main.ValuePosition);
+                (c.Color, c.Color2) = (main.Color, main.Color2); // the graph colours are the user's choice too
+            }
+        }
         return _looks[look] = copy;
     }
 

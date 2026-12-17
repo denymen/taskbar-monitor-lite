@@ -23,7 +23,7 @@ foreach ($dll in Get-ChildItem "$root\Microsoft.WindowsDesktop.App\$version", "$
 $parse = [Microsoft.CodeAnalysis.CSharp.CSharpParseOptions]::Default.WithLanguageVersion('Latest')
 $trees = [System.Collections.Generic.List[Microsoft.CodeAnalysis.SyntaxTree]]::new()
 # The one place the version is set; About, the update check and the installer all read it from the DLL.
-$usings = 'global using System; global using System.IO; global using System.Linq; global using System.Threading; global using System.Collections.Generic; [assembly: System.Reflection.AssemblyVersion("0.3.1")] [assembly: System.Reflection.AssemblyFileVersion("0.3.1")]'
+$usings = 'global using System; global using System.IO; global using System.Linq; global using System.Threading; global using System.Collections.Generic; [assembly: System.Reflection.AssemblyVersion("0.3.2")] [assembly: System.Reflection.AssemblyFileVersion("0.3.2")]'
 $trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([string]$usings, $parse))
 foreach ($file in Get-ChildItem $PSScriptRoot -Filter *.cs) {
     $trees.Add([Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($file.FullName), $parse, $file.FullName))

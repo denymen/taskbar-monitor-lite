@@ -96,9 +96,10 @@ static class Renderer
                 if (s.TextOutline && IsLightText(((SolidBrush)brush).Color)) g.DrawString(text, font, brush, place, format);
             }
 
-            var head = At(o.TitlePosition, Line(titleFont));
-            if (s.PixelShift) head.Offset(TitleShift(Environment.TickCount64));
             string[] values = o.TwoSeries && !o.Summary ? m.Values : [m.Text];
+            // Two values take the top and the bottom row; the middle one is all that is left for the title.
+            var head = At(values.Length == 2 ? TextPosition.Middle : o.TitlePosition, Line(titleFont));
+            if (s.PixelShift) head.Offset(TitleShift(Environment.TickCount64));
             var position = o.ValuePosition;
             // On OLED a title may stay on only while it keeps moving.
             var title = s.TitlesNeedShift && !s.PixelShift && o.Title == Visibility3.Always ? Visibility3.Hover : o.Title;
