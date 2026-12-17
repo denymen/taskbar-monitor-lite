@@ -18,13 +18,12 @@ drawing path. In a one-minute measurement on one laptop it used 0.31% of one cor
 
 ### Looks and graph styles
 
-Everything below is on the real taskbar. The looks are presets on the Appearance tab, or set per monitor on the
+The image above is the default look. Everything below is on the real taskbar too, with the default colours. The looks are presets on the Appearance tab, or set per monitor on the
 Monitors tab; the graph style and layout are chosen per graph on the Graphs tab.
 
 | | |
 | --- | --- |
-| **Modern**, area graphs (default) | <img src="docs/images/style-modern-area.png" alt="Modern look, area graphs" width="412"> |
-| **Modern**, line graphs | <img src="docs/images/style-modern-line.png" alt="Modern look, line graphs" width="412"> |
+| **Modern**, line graphs (area is the default) | <img src="docs/images/style-modern-line.png" alt="Modern look, line graphs" width="412"> |
 | **Modern**, bar graphs | <img src="docs/images/style-modern-bars.png" alt="Modern look, bar graphs" width="412"> |
 | **Modern**, gauges | <img src="docs/images/style-modern-gauge.png" alt="Modern look, gauges" width="412"> |
 | **Modern**, CPU stacked, disk and network mirrored | <img src="docs/images/style-modern-mirrored.png" alt="Modern look, stacked and mirrored graphs" width="412"> |
