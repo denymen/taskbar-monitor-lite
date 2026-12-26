@@ -20,7 +20,7 @@ sealed class Overlay : NativeWindow, IDisposable
     readonly bool _primary;
     readonly App _app;
     Bitmap? _bitmap;
-    bool _visible, _tracking;
+    bool _visible, _tracking, _attachFailed;
     int _hovered = -1, _cell;
 
     public Overlay(App app, nint taskbar, bool primary, Settings settings)
@@ -39,8 +39,23 @@ sealed class Overlay : NativeWindow, IDisposable
         if (Embedded)
         {
             SetWindowLongPtr(Handle, -16, WsChild);
-            SetParent(Handle, taskbar);
+            Attach();
         }
+    }
+
+    /// <summary>
+    /// SetParent can fail, for instance while Explorer is still starting. The window would then sit on the desktop,
+    /// reading its taskbar position as a screen position, so this is checked on every render and retried.
+    /// </summary>
+    bool Attach()
+    {
+        if (GetAncestor(Handle, 1) == Taskbar) return true; // 1: the parent
+        SetParent(Handle, Taskbar);
+        int error = Marshal.GetLastWin32Error();
+        if (GetAncestor(Handle, 1) == Taskbar) return true;
+        if (!_attachFailed) App.Log(new InvalidOperationException($"Could not attach to the taskbar (error {error}), retrying."));
+        _attachFailed = true;
+        return false;
     }
 
     public bool Alive => Handle != 0 && IsWindow(Handle);
@@ -58,6 +73,7 @@ sealed class Overlay : NativeWindow, IDisposable
         if (show && !Embedded)
             show = !fullscreen && IsWindowVisible(Taskbar)
                    && Rectangle.Intersect(screen.Bounds, bar.ToRectangle()).Height > (bar.Bottom - bar.Top) / 2;
+        if (show && Embedded) show = Attach();
         if (!show)
         {
             if (_visible) ShowWindow(Handle, 0);
@@ -179,7 +195,8 @@ sealed class Overlay : NativeWindow, IDisposable
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern nint FindWindowEx(nint parent, nint after, string cls, string? title);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll")] static extern bool IsWindow(nint window);
-    [DllImport("user32.dll")] static extern nint SetParent(nint child, nint parent);
+    [DllImport("user32.dll", SetLastError = true)] static extern nint SetParent(nint child, nint parent);
+    [DllImport("user32.dll")] static extern nint GetAncestor(nint window, uint flags);
     [DllImport("user32.dll")] static extern nint SetWindowLongPtr(nint window, int index, nint value);
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(nint window);
     [DllImport("user32.dll")] static extern bool ShowWindow(nint window, int command);

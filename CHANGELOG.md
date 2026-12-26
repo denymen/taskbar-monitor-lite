@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3 - 2026-12-26
+
+- Fixed: the graphs could show in the top left corner of the screen, behind other windows, when attaching to the taskbar
+  failed (seen on the primary monitor after a restart). The attachment is now checked on every update and retried.
+
 ## 0.3.2 - 2026-12-17
 
 - With "Summed value" off, the title moves to the middle row instead of overlapping the upper of the two values.

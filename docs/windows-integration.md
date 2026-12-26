@@ -15,6 +15,10 @@ clock-sized gap (100 px at 100% scaling) is left. Left side: the taskbar's left 
 The layered window gets `WS_CHILD` and `SetParent(taskbar)`, then is raised above the taskbar's XAML surface on
 every render. It moves, hides and dies with the taskbar, so it cannot end up behind it or above a fullscreen app.
 
+`SetParent` can fail (seen once on the primary bar, with the monitor started seconds after Explorer). The child then
+sits on the desktop and its bar-relative position lands in the top left of the screen. Every render therefore checks the
+parent, retries, and keeps the window hidden until it succeeds; the first failure is logged.
+
 The price: parenting across processes joins the input queues with Explorer. If this process's UI thread hangs,
 the taskbar can hang too. Keep that thread free of slow calls.
 
